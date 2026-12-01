@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 
+import { MiniLoader } from "@/components/app-loader";
 import { CategoryDonut } from "@/components/category-donut";
 import { signOut } from "@/lib/auth-client";
 import {
@@ -164,10 +165,39 @@ function TempleScene() {
         <circle cx="352" cy="170" r="20" fill="#e2725b" opacity="0.9" />
       </g>
       <g>
-        <rect x={cx - 2} y="6" width="4" height="26" fill="#5d4037" />
-        <circle cx={cx} cy="12" r="5" fill="none" stroke="#5d4037" strokeWidth="2" />
-        <circle cx={cx} cy="21" r="4.2" fill="none" stroke="#5d4037" strokeWidth="2" />
-        <circle cx={cx} cy="29" r="3.4" fill="none" stroke="#5d4037" strokeWidth="2" />
+        <path d="M70,232 C67,208 68,190 72,168" stroke="#6d4c41" strokeWidth="8" fill="none" strokeLinecap="round" />
+        <circle cx="70" cy="140" r="30" fill="#d94f30" />
+        <circle cx="44" cy="158" r="21" fill="#e2725b" />
+        <circle cx="96" cy="160" r="22" fill="#eda33c" />
+        <circle cx="58" cy="118" r="20" fill="#c93a22" />
+        <circle cx="86" cy="120" r="19" fill="#e8833a" />
+      </g>
+      <g>
+        <path d="M730,234 C727,204 729,180 734,150" stroke="#6d4c41" strokeWidth="10" fill="none" strokeLinecap="round" />
+        <path d="M732,182 C716,168 707,156 700,138" stroke="#6d4c41" strokeWidth="6" fill="none" strokeLinecap="round" />
+        <circle cx="730" cy="112" r="42" fill="#c93a22" />
+        <circle cx="690" cy="134" r="30" fill="#e2725b" />
+        <circle cx="772" cy="136" r="31" fill="#d94f30" />
+        <circle cx="712" cy="86" r="28" fill="#eda33c" />
+        <circle cx="752" cy="88" r="26" fill="#e8833a" />
+      </g>
+      <g>
+        <path d="M980,234 C978,214 979,198 982,180" stroke="#6d4c41" strokeWidth="7" fill="none" strokeLinecap="round" />
+        <circle cx="980" cy="158" r="24" fill="#e2725b" />
+        <circle cx="960" cy="172" r="17" fill="#d94f30" />
+        <circle cx="1000" cy="172" r="17" fill="#eda33c" />
+      </g>
+      <g>
+        <circle cx="440" cy="196" r="18" fill="#d94f30" />
+        <circle cx="418" cy="206" r="13" fill="#eda33c" />
+        <circle cx="462" cy="206" r="13" fill="#c93a22" />
+      </g>
+      <g>
+        <rect x={cx - 2} y="4" width="4" height="32" fill="#5d4037" />
+        <circle cx={cx} cy="10" r="5" fill="none" stroke="#5d4037" strokeWidth="2" />
+        <circle cx={cx} cy="18" r="4.2" fill="none" stroke="#5d4037" strokeWidth="2" />
+        <circle cx={cx} cy="26" r="3.4" fill="none" stroke="#5d4037" strokeWidth="2" />
+        <rect x={cx - 13} y="30" width="26" height="21" fill="#7c4a2d" />
         {tiers.map((t, i) => (
           <g key={i}>
             <path
@@ -309,9 +339,23 @@ function BgDecor({ theme }: { theme: string }) {
     );
   }
   if (theme === "summer") {
+    const clouds = Array.from({ length: 4 }, (_, i) => ({
+      key: i,
+      style: {
+        top: `${4 + rand(i, 3) * 16}%`,
+        width: 120 + rand(i, 1) * 130,
+        height: 34 + rand(i, 2) * 22,
+        animationDuration: `${95 + rand(i, 4) * 60}s`,
+        animationDelay: `${-rand(i, 5) * 120}s`,
+        opacity: 0.55 + rand(i, 6) * 0.4,
+      } as React.CSSProperties,
+    }));
     return (
       <div className="bg-decor" aria-hidden="true">
-                <span className="sun-rays" />
+        {clouds.map((c) => (
+          <span key={c.key} className="cloud" style={c.style} />
+        ))}
+        <span className="sun-rays" />
         <span className="sun" />
         <svg
           className="sea"
@@ -338,17 +382,41 @@ function BgDecor({ theme }: { theme: string }) {
             fill="#f7dfa0"
           />
           <path
-            d="M0,198 Q240,184 520,194 T1040,192 T1440,196"
-            fill="none"
-            stroke="#ffffff"
-            strokeWidth="3.5"
-            opacity="0.85"
-          />
-          <path
             d="M0,216 Q300,206 640,214 T1440,212 V240 H0 Z"
             fill="#f3d489"
             opacity="0.8"
           />
+          <g className="tide">
+            <path
+              d="M0,192 Q240,178 520,188 T1040,186 T1440,190 V240 H0 Z"
+              fill="#7ccbef"
+              opacity="0.45"
+            />
+            <path
+              d="M0,192 Q240,178 520,188 T1040,186 T1440,190"
+              fill="none"
+              stroke="#ffffff"
+              strokeWidth="3.5"
+              opacity="0.85"
+            />
+          </g>
+          <g transform="translate(430,200)">
+            <ellipse className="splash-base" cx="0" cy="2" rx="16" ry="4" fill="#ffffff" />
+            <circle className="splash-d" style={{ "--dx": "-16px", "--dy": "-22px" } as React.CSSProperties} cx="0" cy="0" r="2.6" fill="#ffffff" />
+            <circle className="splash-d" style={{ "--dx": "-7px", "--dy": "-30px", animationDelay: "0.05s" } as React.CSSProperties} cx="0" cy="0" r="3.2" fill="#ffffff" />
+            <circle className="splash-d" style={{ "--dx": "1px", "--dy": "-34px", animationDelay: "0.1s" } as React.CSSProperties} cx="0" cy="0" r="2.4" fill="#ffffff" />
+            <circle className="splash-d" style={{ "--dx": "9px", "--dy": "-27px", animationDelay: "0.03s" } as React.CSSProperties} cx="0" cy="0" r="3" fill="#ffffff" />
+            <circle className="splash-d" style={{ "--dx": "17px", "--dy": "-19px", animationDelay: "0.08s" } as React.CSSProperties} cx="0" cy="0" r="2.2" fill="#ffffff" />
+          </g>
+          <g transform="translate(990,196)">
+            <ellipse className="splash-base" style={{ animationDelay: "2.6s" }} cx="0" cy="2" rx="16" ry="4" fill="#ffffff" />
+            <circle className="splash-d" style={{ "--dx": "-15px", "--dy": "-20px", animationDelay: "2.6s" } as React.CSSProperties} cx="0" cy="0" r="2.4" fill="#ffffff" />
+            <circle className="splash-d" style={{ "--dx": "-6px", "--dy": "-28px", animationDelay: "2.66s" } as React.CSSProperties} cx="0" cy="0" r="3" fill="#ffffff" />
+            <circle className="splash-d" style={{ "--dx": "2px", "--dy": "-31px", animationDelay: "2.71s" } as React.CSSProperties} cx="0" cy="0" r="2.2" fill="#ffffff" />
+            <circle className="splash-d" style={{ "--dx": "10px", "--dy": "-24px", animationDelay: "2.63s" } as React.CSSProperties} cx="0" cy="0" r="2.8" fill="#ffffff" />
+            <circle className="splash-d" style={{ "--dx": "16px", "--dy": "-17px", animationDelay: "2.68s" } as React.CSSProperties} cx="0" cy="0" r="2" fill="#ffffff" />
+          </g>
+
           <g transform="translate(1150,168) rotate(-8)">
             <line x1="0" y1="0" x2="0" y2="52" stroke="#8a6d4b" strokeWidth="4" strokeLinecap="round" />
             <path d="M-58,2 A58,36 0 0 1 58,2 Z" fill="#ef6461" />
@@ -758,7 +826,7 @@ export function DashboardClient({
       }
       if (!txRes.ok || !sumRes.ok) throw new Error("fetch failed");
       const txJson = await txRes.json();
-      const sumJson = await sumRes.json();
+      const sumJson = await res.json();
       setTransactions(txJson.transactions);
       setSummary(sumJson);
     } catch {
@@ -1672,7 +1740,7 @@ export function DashboardClient({
             {month} の記録（{transactions.length}件）
           </h2>
           {loading ? (
-            <p className="mt-4 text-sm text-neutral-400">読み込み中…</p>
+            <MiniLoader />
           ) : transactions.length === 0 ? (
             <p className="mt-4 text-sm text-neutral-400">
               この月の記録はまだありません
