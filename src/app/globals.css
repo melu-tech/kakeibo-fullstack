@@ -927,13 +927,13 @@ main .bg-white {
     opacity: var(--so, 0.9);
   }
   50% {
-    transform: translate3d(1.4vw, 52vh, 0);
+    transform: translate3d(2.6vw, 52vh, 0);
   }
   96% {
     opacity: var(--so, 0.9);
   }
   100% {
-    transform: translate3d(-1vw, 105vh, 0);
+    transform: translate3d(-1.8vw, 105vh, 0);
     opacity: 0;
   }
 }
@@ -1056,5 +1056,44 @@ main .text-slate-500 {
   100% {
     opacity: 0;
     transform: scale(0.5) rotate(50deg);
+  }
+}
+
+/* 冬のクリック演出：クリックした場所から雪がふわっと落ちる */
+.burst-snow {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    #ffffff 52%,
+    rgba(165, 205, 245, 0.9) 78%,
+    rgba(125, 180, 235, 0.55) 100%
+  );
+  box-shadow: 0 0 5px rgba(120, 170, 225, 0.5);
+  opacity: 0;
+  animation: burst-snow-fall ease-in forwards;
+}
+
+@keyframes burst-snow-fall {
+  0% {
+    transform: translate(-50%, -50%);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.95;
+  }
+  55% {
+    transform: translate(
+      calc(-50% + var(--sway, 0px) * 0.6),
+      calc(-50% + var(--fall, 140px) * 0.55)
+    );
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(
+      calc(-50% + var(--sway, 0px)),
+      calc(-50% + var(--fall, 140px))
+    );
+    opacity: 0;
   }
 }
