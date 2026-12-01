@@ -14,6 +14,80 @@ const SOCIAL_LABELS: Record<SocialProviderId, string> = {
   apple: "Apple",
 };
 
+function GoogleIcon() {
+  return (
+    <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden="true">
+      <path
+        fill="#FFC107"
+        d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"
+      />
+      <path
+        fill="#FF3D00"
+        d="m6.306 14.691 6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"
+      />
+      <path
+        fill="#4CAF50"
+        d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"
+      />
+      <path
+        fill="#1976D2"
+        d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"
+      />
+    </svg>
+  );
+}
+
+function LineIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+      <path
+        fill="#06C755"
+        d="M12 2.5c5.25 0 9.5 3.58 9.5 8 0 4.42-4.25 8-9.5 8-1.05 0-2.07-.14-3-.4-.36.7-1.05 1.6-2.1 2.24-.24.15-.53-.08-.44-.35.2-.63.47-1.6.5-2.35C4.05 16.6 2.5 13.75 2.5 10.5c0-4.42 4.25-8 9.5-8z"
+      />
+      <text
+        x="12"
+        y="13.6"
+        textAnchor="middle"
+        fontSize="5.4"
+        fontWeight="800"
+        fill="#ffffff"
+        letterSpacing="0.2"
+      >
+        LINE
+      </text>
+    </svg>
+  );
+}
+
+function XIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"
+      />
+    </svg>
+  );
+}
+
+function AppleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.1zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"
+      />
+    </svg>
+  );
+}
+
+const SOCIAL_ICONS: Record<SocialProviderId, () => React.JSX.Element> = {
+  google: GoogleIcon,
+  line: LineIcon,
+  twitter: XIcon,
+  apple: AppleIcon,
+};
+
 export function AuthForm({
   mode,
   socialProviders = [],
@@ -139,17 +213,21 @@ export function AuthForm({
             <span className="h-px flex-1 bg-neutral-200" />
           </div>
           <div className="mt-4 space-y-2.5">
-            {socialProviders.map((provider) => (
-              <button
-                key={provider}
-                type="button"
-                onClick={() => void handleSocial(provider)}
-                className="w-full rounded-full border border-neutral-300 bg-white py-2.5 text-sm font-medium text-neutral-800 hover:bg-neutral-100"
-              >
-                {SOCIAL_LABELS[provider]}
-                {isSignup ? "で登録" : "でログイン"}
-              </button>
-            ))}
+            {socialProviders.map((provider) => {
+              const Icon = SOCIAL_ICONS[provider];
+              return (
+                <button
+                  key={provider}
+                  type="button"
+                  onClick={() => void handleSocial(provider)}
+                  className="flex w-full items-center justify-center gap-2.5 rounded-full border border-neutral-300 bg-white py-2.5 text-sm font-medium text-neutral-800 hover:bg-neutral-100"
+                >
+                  <Icon />
+                  {SOCIAL_LABELS[provider]}
+                  {isSignup ? "で登録" : "でログイン"}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
