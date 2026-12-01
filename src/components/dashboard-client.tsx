@@ -386,6 +386,7 @@ function BgDecor({ theme }: { theme: string }) {
         ))}
         <span className="sun-rays" />
         <span className="sun" />
+        <span className="sand-strip" />
         <svg
           className="sea"
           viewBox="0 0 1440 240"
