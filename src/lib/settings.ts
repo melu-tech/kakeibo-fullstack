@@ -3,12 +3,11 @@
 export type BgTheme =
   | "standard"
   | "sakura"
-  | "sora"
-  | "mint"
-  | "yoru"
   | "summer"
   | "autumn"
-  | "winter";
+  | "winter"
+  | "sora"
+  | "yoru";
 export type FontFamilyKey = "gothic" | "maru" | "mincho" | "tegaki" | "mono";
 
 export type AppSettings = {
@@ -69,23 +68,21 @@ export const FONT_LABELS: Record<FontFamilyKey, string> = {
 };
 
 export const BG_LABELS: Record<BgTheme, string> = {
-  standard: "スタンダード",
+  standard: "デフォルト",
   sakura: "春（さくら）",
-  sora: "そら",
-  mint: "ミント",
-  yoru: "よる",
   summer: "夏（うみ）",
   autumn: "秋（もみじ）",
   winter: "冬（ゆき）",
+  sora: "そら",
+  yoru: "よる",
 };
 
 export const BG_STYLES: Record<BgTheme, string | undefined> = {
   standard: undefined,
   sakura: "linear-gradient(180deg, #fff5f7 0%, #ffeef3 100%)",
-  sora: "linear-gradient(180deg, #d9ecff 0%, #b7d7ff 100%)",
-  mint: "linear-gradient(180deg, #f2fbf6 0%, #e4f6ec 100%)",
-  yoru: "#111827",
   summer: "linear-gradient(180deg, #dcf6ff 0%, #aee6ff 60%, #8fd8ff 100%)",
   autumn: "linear-gradient(180deg, #fff8ec 0%, #ffe9c4 100%)",
   winter: "linear-gradient(180deg, #f2f8ff 0%, #dfeefc 100%)",
+  sora: "linear-gradient(180deg, #d9ecff 0%, #b7d7ff 100%)",
+  yoru: "#111827",
 };
