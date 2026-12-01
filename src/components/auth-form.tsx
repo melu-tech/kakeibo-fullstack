@@ -102,7 +102,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-full bg-neutral-900 py-2.5 text-sm font-medium text-white disabled:opacity-50"
+          className="w-full rounded-full bg-neutral-900 py-2.5 text-sm font-medium text-white hover:bg-neutral-600 disabled:opacity-50"
         >
           {submitting ? "処理中…" : isSignup ? "登録する" : "ログイン"}
         </button>

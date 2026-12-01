@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { CategoryDonut } from "@/components/category-donut";
 import { signOut } from "@/lib/auth-client";
+import { playSound, unlockSounds } from "@/lib/sound";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/validation";
 
 type Tx = {
@@ -61,6 +62,7 @@ export function DashboardClient({
   const [date, setDate] = useState(today);
   const [memo, setMemo] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [burstId, setBurstId] = useState(0);
 
   const categories = useMemo(
     () => (type === "expense" ? EXPENSE_CATEGORIES : INCOME_CATEGORIES),
@@ -95,6 +97,17 @@ export function DashboardClient({
     void load();
   }, [load]);
 
+  // 最初の操作で効果音を再生可能にしておく（ブラウザの自動再生制限対策）
+  useEffect(() => {
+    const unlock = () => unlockSounds();
+    window.addEventListener("pointerdown", unlock);
+    window.addEventListener("keydown", unlock);
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, []);
+
   function resetForm() {
     setEditingId(null);
     setAmount("");
@@ -106,6 +119,7 @@ export function DashboardClient({
     e.preventDefault();
     const amountNum = Number(amount);
     if (!Number.isInteger(amountNum) || amountNum <= 0) {
+      playSound("error");
       setError("金額は1円以上の整数で入力してください");
       return;
     }
@@ -131,11 +145,15 @@ export function DashboardClient({
         const json = await res.json().catch(() => ({}));
         throw new Error(json.error ?? "保存に失敗しました");
       }
+      // 登録成功：効果音＋コインエフェクト
+      playSound(type);
+      setBurstId((n) => n + 1);
       // 登録した取引の月へ表示を合わせる
       setMonth(date.slice(0, 7));
       resetForm();
       await load();
     } catch (err) {
+      playSound("error");
       setError(err instanceof Error ? err.message : "保存に失敗しました");
     } finally {
       setSubmitting(false);
@@ -187,7 +205,7 @@ export function DashboardClient({
         </div>
         <button
           onClick={handleSignOut}
-          className="rounded-full border border-neutral-300 bg-white px-4 py-1.5 text-sm text-neutral-700"
+          className="rounded-full border border-neutral-300 bg-white px-4 py-1.5 text-sm text-neutral-700 hover:border-neutral-900 hover:bg-neutral-900 hover:text-white"
         >
           ログアウト
         </button>
@@ -239,7 +257,25 @@ export function DashboardClient({
       </section>
 
       {/* 追加・編集フォーム */}
-      <section className="mt-4 rounded-3xl bg-white p-5 shadow-sm">
+      <section className="relative mt-4 rounded-3xl bg-white p-5 shadow-sm">
+        {burstId > 0 && (
+          <div
+            key={burstId}
+            className="pointer-events-none absolute inset-x-0 top-0 z-10 h-0"
+            aria-hidden="true"
+          >
+            {Array.from({ length: 12 }).map((_, i) => (
+              <span
+                key={i}
+                className="coin-particle"
+                style={{
+                  left: `${6 + i * 7.6}%`,
+                  animationDelay: `${(i % 5) * 0.05}s`,
+                }}
+              />
+            ))}
+          </div>
+        )}
         <h2 className="text-sm font-medium text-neutral-700">
           {editingId ? "記録を編集" : "記録を追加"}
         </h2>
@@ -318,7 +354,7 @@ export function DashboardClient({
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-full bg-neutral-900 px-6 py-2 text-sm font-medium text-white disabled:opacity-50"
+              className="rounded-full bg-neutral-900 px-6 py-2 text-sm font-medium text-white hover:bg-neutral-600 disabled:opacity-50"
             >
               {submitting ? "保存中…" : editingId ? "更新する" : "追加する"}
             </button>
@@ -326,7 +362,7 @@ export function DashboardClient({
               <button
                 type="button"
                 onClick={resetForm}
-                className="rounded-full border border-neutral-300 px-6 py-2 text-sm"
+                className="rounded-full border border-neutral-300 px-6 py-2 text-sm hover:bg-neutral-100"
               >
                 キャンセル
               </button>
@@ -380,13 +416,13 @@ export function DashboardClient({
                 </span>
                 <button
                   onClick={() => startEdit(tx)}
-                  className="text-xs text-neutral-500 underline"
+                  className="text-xs text-neutral-500 underline hover:text-neutral-900"
                 >
                   編集
                 </button>
                 <button
                   onClick={() => handleDelete(tx.id)}
-                  className="text-xs text-red-500 underline"
+                  className="text-xs text-red-500 underline hover:text-red-700"
                 >
                   削除
                 </button>
