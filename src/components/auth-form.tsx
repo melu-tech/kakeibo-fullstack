@@ -88,6 +88,63 @@ const SOCIAL_ICONS: Record<SocialProviderId, () => React.JSX.Element> = {
   apple: AppleIcon,
 };
 
+// ログイン／登録ページの装飾背景（ぼんやり光る色玉と舞う花びら）
+function AuthDecor() {
+  const rand = (i: number, seed: number) => {
+    const v = Math.sin(i * 127.1 + seed * 311.7) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  const petals = Array.from({ length: 10 }, (_, i) => ({
+    key: i,
+    style: {
+      left: `${rand(i, 1) * 100}%`,
+      width: 9 + rand(i, 2) * 8,
+      height: 7 + rand(i, 3) * 6,
+      animationDuration: `${10 + rand(i, 4) * 9}s`,
+      animationDelay: `${-rand(i, 5) * 18}s`,
+    } as React.CSSProperties,
+  }));
+  return (
+    <div className="auth-decor" aria-hidden="true">
+      <span
+        className="auth-blob"
+        style={{
+          width: 340,
+          height: 340,
+          background: "#fbcfe8",
+          top: -90,
+          left: -70,
+        }}
+      />
+      <span
+        className="auth-blob"
+        style={{
+          width: 300,
+          height: 300,
+          background: "#bfdbfe",
+          bottom: -80,
+          right: -60,
+          animationDelay: "-6s",
+        }}
+      />
+      <span
+        className="auth-blob"
+        style={{
+          width: 200,
+          height: 200,
+          background: "#bbf7d0",
+          top: "38%",
+          left: "58%",
+          animationDelay: "-3s",
+        }}
+      />
+      {petals.map((p) => (
+        <span key={p.key} className="petal" style={p.style} />
+      ))}
+    </div>
+  );
+}
+
 export function AuthForm({
   mode,
   socialProviders = [],
@@ -195,8 +252,10 @@ export function AuthForm({
   // 認証コード確認ステップ（新規登録の続き、その場で確認する）
   if (isSignup && step === "code") {
     return (
-      <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-16">
-        <h1 className="text-center text-2xl font-semibold tracking-tight">
+      <div className="auth-page">
+        <AuthDecor />
+        <main className="relative z-[1] mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-16">
+        <h1 className="auth-title text-center text-3xl font-bold tracking-tight">
           家計管理アプリ
         </h1>
         <p className="mt-2 text-center text-sm text-neutral-500">
@@ -205,7 +264,7 @@ export function AuthForm({
 
         <form
           onSubmit={handleVerifyOtp}
-          className="mt-8 space-y-4 rounded-3xl bg-white p-6 shadow-sm"
+          className="auth-card mt-8 space-y-4 rounded-[1.75rem] bg-white/85 p-6 shadow-xl ring-1 ring-black/5 backdrop-blur"
         >
           <p className="text-sm leading-relaxed text-neutral-600">
             認証コードを <span className="font-medium">{email}</span>{" "}
@@ -259,13 +318,16 @@ export function AuthForm({
             入力画面にもどる
           </button>
         </form>
-      </main>
+        </main>
+      </div>
     );
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-16">
-      <h1 className="text-center text-2xl font-semibold tracking-tight">
+    <div className="auth-page">
+      <AuthDecor />
+      <main className="relative z-[1] mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-16">
+      <h1 className="auth-title text-center text-3xl font-bold tracking-tight">
         家計管理アプリ
       </h1>
       <p className="mt-2 text-center text-sm text-neutral-500">
@@ -274,7 +336,7 @@ export function AuthForm({
 
       <form
         onSubmit={handleSubmit}
-        className="mt-8 space-y-4 rounded-3xl bg-white p-6 shadow-sm"
+        className="auth-card mt-8 space-y-4 rounded-[1.75rem] bg-white/85 p-6 shadow-xl ring-1 ring-black/5 backdrop-blur"
       >
         {isSignup && (
           <label className="block">
@@ -377,6 +439,7 @@ export function AuthForm({
           プライバシーポリシー
         </Link>
       </p>
-    </main>
+      </main>
+    </div>
   );
 }
