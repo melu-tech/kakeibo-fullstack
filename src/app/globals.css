@@ -843,16 +843,18 @@ main .bg-white {
   width: 104px;
   height: 104px;
   border-radius: 9999px;
-  background: radial-gradient(circle, #fff8c9 0%, #ffe066 55%, #ffd43b 100%);
+  background: radial-gradient(circle, #ffffff 0%, #fffbe8 34%, #ffef9f 62%, #ffd43b 100%);
   box-shadow:
-    0 0 50px 22px rgba(255, 212, 59, 0.5),
-    0 0 130px 70px rgba(255, 224, 102, 0.28);
+    0 0 60px 30px rgba(255, 236, 160, 0.85),
+    0 0 160px 90px rgba(255, 214, 64, 0.45),
+    0 0 300px 160px rgba(255, 224, 102, 0.25);
   animation: sun-pulse 6s ease-in-out infinite alternate;
 }
 
 @keyframes sun-pulse {
   from {
     transform: scale(1);
+    
   }
   to {
     transform: scale(1.05);
@@ -863,9 +865,9 @@ main .bg-white {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: 15vh;
   width: 100%;
-  height: 190px;
+  height: 205px;
 }
 
 .wave-a {
@@ -968,7 +970,7 @@ main .text-slate-500 {
   border-radius: 9999px;
   background: repeating-conic-gradient(
     from 0deg,
-    rgba(255, 214, 64, 0.32) 0deg 10deg,
+    rgba(255, 214, 64, 0.5) 0deg 10deg,
     transparent 10deg 24deg
   );
   -webkit-mask-image: radial-gradient(circle, #000 26%, transparent 68%);
@@ -1333,4 +1335,109 @@ main .text-slate-500 {
 
 [data-theme="yoru"] .hover\:bg-neutral-100:hover {
   background-color: rgba(255, 255, 255, 0.16);
+}
+/* 太陽のハロー（眩しい光） */
+.sun::after {
+  content: "";
+  position: absolute;
+  inset: -190px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 255, 240, 0.75), rgba(255, 240, 180, 0.28) 40%, transparent 68%);
+  animation: sun-pulse 6s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+/* カモメ */
+.gull {
+  position: absolute;
+  left: 0;
+  height: auto;
+  aspect-ratio: 2 / 1;
+  filter: drop-shadow(0 1px 2px rgba(30, 80, 120, 0.35));
+  animation: gull-fly linear infinite;
+  pointer-events: none;
+}
+
+.gull .wing {
+  transform-box: fill-box;
+  transform-origin: 100% 90%;
+}
+
+.gull .wing-r {
+  transform-origin: 0% 90%;
+}
+
+.gull .wing-l {
+  animation: gull-flap-l 0.85s ease-in-out infinite alternate;
+}
+
+.gull .wing-r {
+  animation: gull-flap-r 0.85s ease-in-out infinite alternate;
+}
+
+@keyframes gull-fly {
+  0% {
+    transform: translate(-15vw, 0);
+  }
+  50% {
+    transform: translate(50vw, -16px);
+  }
+  100% {
+    transform: translate(115vw, 0);
+  }
+}
+
+@keyframes gull-flap-l {
+  from {
+    transform: rotate(16deg);
+  }
+  to {
+    transform: rotate(-13deg);
+  }
+}
+
+@keyframes gull-flap-r {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(13deg);
+  }
+}
+
+/* 夏のクリック水しぶき */
+.burst-splash {
+  position: absolute;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: linear-gradient(180deg, #e0f2fe, #38bdf8);
+  box-shadow: inset 0 0 3px rgba(255, 255, 255, 0.9);
+  animation: splash-fly 0.95s cubic-bezier(0.17, 0.67, 0.45, 1) forwards;
+  pointer-events: none;
+}
+
+@keyframes splash-fly {
+  0% {
+    transform: translate(0, 0) scale(0.6);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  38% {
+    transform: translate(calc(var(--dx) * 0.7), var(--up)) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--fall)) scale(0.85);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gull, .burst-splash {
+    animation: none !important;
+  }
+  .sun::after {
+    animation: none !important;
+  }
 }
