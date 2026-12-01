@@ -401,17 +401,17 @@ function BgDecor({ theme }: { theme: string }) {
     );
   }
   if (theme === "winter") {
-    const snows = Array.from({ length: 36 }, (_, i) => {
-      const size = 4 + rand(i, 2) * 5.5;
+    const snows = Array.from({ length: 44 }, (_, i) => {
+      const size = 5 + rand(i, 2) * 7;
       return {
         key: i,
         style: {
           left: `${rand(i, 1) * 100}%`,
           width: size,
           height: size,
-          animationDuration: `${7 + rand(i, 4) * 9}s`,
+          animationDuration: `${6 + rand(i, 4) * 7}s`,
           animationDelay: `${-rand(i, 5) * 16}s`,
-          "--so": 0.45 + rand(i, 6) * 0.5,
+          "--so": 0.6 + rand(i, 6) * 0.4,
         } as React.CSSProperties,
       };
     });
@@ -603,19 +603,24 @@ function BurstFx({
   if (theme === "winter") {
     return (
       <div className="burst-layer" aria-hidden="true">
-        {Array.from({ length: 9 }, (_, i) => (
-          <span
-            key={i}
-            className="burst-dot"
-            style={at({
-              background: "#ffffff",
-              boxShadow: "0 0 6px 2px rgba(170, 205, 240, 0.8)",
-              animationDelay: `${rand(i, 3) * 0.1}s`,
-              "--dx": `${(rand(i, 4) - 0.5) * 140}px`,
-              "--dy": `${(rand(i, 5) - 0.4) * 120}px`,
-            } as React.CSSProperties)}
-          />
-        ))}
+        {Array.from({ length: 14 }, (_, i) => {
+          const size = 4 + rand(i, 1) * 5;
+          return (
+            <span
+              key={i}
+              className="burst-snow"
+              style={at({
+                left: x + (rand(i, 2) - 0.5) * 70,
+                width: size,
+                height: size,
+                animationDuration: `${1.7 + rand(i, 3) * 0.9}s`,
+                animationDelay: `${rand(i, 4) * 0.18}s`,
+                "--fall": `${100 + rand(i, 5) * 110}px`,
+                "--sway": `${(rand(i, 6) - 0.5) * 64}px`,
+              } as React.CSSProperties)}
+            />
+          );
+        })}
       </div>
     );
   }
@@ -717,7 +722,12 @@ export function DashboardClient({
     const id = Date.now() + Math.random();
     setBgBursts((b) => [...b.slice(-5), { id, x: e.clientX, y: e.clientY }]);
     // そらの雲だけは流れていくので長めに残す
-    const life = settings?.bgTheme === "sora" ? 13500 : 1900;
+    const life =
+      settings?.bgTheme === "sora"
+        ? 13500
+        : settings?.bgTheme === "winter"
+          ? 2900
+          : 1900;
     window.setTimeout(
       () => setBgBursts((b) => b.filter((x) => x.id !== id)),
       life,
