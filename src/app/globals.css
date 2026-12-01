@@ -1318,3 +1318,19 @@ main .text-slate-500 {
 
 
 
+/* よる：継承される文字色ごと白くする（見出し・メモ・金額など色指定のない文字対策） */
+[data-theme="yoru"] {
+  color: #f3f4f6;
+}
+
+[data-theme="yoru"] .text-neutral-400 {
+  color: #d1d5db;
+}
+
+[data-theme="yoru"] .bg-neutral-100 {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+[data-theme="yoru"] .hover\:bg-neutral-100:hover {
+  background-color: rgba(255, 255, 255, 0.16);
+}
