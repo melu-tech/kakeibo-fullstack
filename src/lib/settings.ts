@@ -1,7 +1,7 @@
 // アプリ設定（静的版の設定画面と同等）：効果音・文字・背景デザイン
 // 端末ローカルに保存する（アカウントには紐づけない）
 export type BgTheme = "standard" | "sakura" | "sora" | "mint" | "yoru";
-export type FontFamilyKey = "gothic" | "maru" | "mincho" | "mono";
+export type FontFamilyKey = "gothic" | "maru" | "mincho" | "tegaki" | "mono";
 
 export type AppSettings = {
   soundEnabled: boolean;
@@ -44,17 +44,19 @@ export function saveSettings(s: AppSettings) {
 
 export const FONT_STACKS: Record<FontFamilyKey, string> = {
   gothic:
-    '"Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif',
-  maru: '"Hiragino Maru Gothic ProN", "Hiragino Maru Gothic Pro", "Noto Sans JP", sans-serif',
+    '"Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif',
+  maru: '"Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Maru Gothic Pro", "Noto Sans JP", sans-serif',
   mincho:
-    '"Hiragino Mincho ProN", "Hiragino Mincho Pro", "Yu Mincho", "Noto Serif JP", serif',
+    '"Shippori Mincho", "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Yu Mincho", "Noto Serif JP", serif',
+  tegaki: '"Klee One", "Hiragino Maru Gothic ProN", "Noto Sans JP", sans-serif',
   mono: '"SF Mono", Menlo, Consolas, "Noto Sans Mono", monospace',
 };
 
 export const FONT_LABELS: Record<FontFamilyKey, string> = {
-  gothic: "標準ゴシック",
-  maru: "丸ゴシック",
-  mincho: "明朝体",
+  gothic: "おしゃれゴシック",
+  maru: "まるゴシック",
+  mincho: "上品な明朝",
+  tegaki: "てがき風",
   mono: "等幅",
 };
 
