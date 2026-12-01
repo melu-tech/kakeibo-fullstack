@@ -1311,6 +1311,20 @@ export function DashboardClient({
           <section className="mt-4 rounded-3xl bg-white p-5 shadow-sm">
             <h2 className="text-sm font-medium text-neutral-700">設定</h2>
 
+            <div className="mt-3 rounded-2xl bg-amber-50 px-4 py-3 text-center">
+              <a
+                href="https://ofuse.me/722793dd"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm font-medium text-amber-700 underline underline-offset-2 hover:text-amber-900"
+              >
+                開発者を支援する（OFUSE）
+              </a>
+              <p className="mt-1 text-xs text-amber-600">
+                このアプリが役に立ったら、応援してもらえると嬉しいです
+              </p>
+            </div>
+
             <div className="mt-4">
               <p className="text-xs text-neutral-500">効果音</p>
               <div className="mt-2 flex items-center gap-3">
@@ -1886,7 +1900,18 @@ export function DashboardClient({
               ))}
             </ul>
           )}
-        </section>
+                </section>
+
+        <p className="mt-6 pb-2 text-center text-xs text-neutral-400">
+          <a
+            href="https://ofuse.me/722793dd"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-2 hover:text-neutral-600"
+          >
+            開発者を支援する
+          </a>
+        </p>
       </main>
 
       {/* 達成演出オーバーレイ */}
