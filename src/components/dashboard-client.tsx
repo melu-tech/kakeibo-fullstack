@@ -826,7 +826,7 @@ export function DashboardClient({
       }
       if (!txRes.ok || !sumRes.ok) throw new Error("fetch failed");
       const txJson = await txRes.json();
-      const sumJson = await res.json();
+      const sumJson = await sumRes.json();
       setTransactions(txJson.transactions);
       setSummary(sumJson);
     } catch {
