@@ -407,9 +407,11 @@ export function DashboardClient({
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const id = Date.now() + Math.random();
     setBgBursts((b) => [...b.slice(-5), { id, x: e.clientX, y: e.clientY }]);
+    // そらの雲だけは流れていくので長めに残す
+    const life = settings?.bgTheme === "sora" ? 13500 : 1900;
     window.setTimeout(
       () => setBgBursts((b) => b.filter((x) => x.id !== id)),
-      1900,
+      life,
     );
   };
   const [showSettings, setShowSettings] = useState(false);
