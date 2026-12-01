@@ -218,6 +218,115 @@ function BgDecor({ theme }: { theme: string }) {
   );
 }
 
+// 空っぽな場所をクリックしたときの小さな演出（テーマ連動）
+function BurstFx({
+  theme,
+  x,
+  y,
+}: {
+  theme: string;
+  x: number;
+  y: number;
+}) {
+  const rand = (i: number, seed: number) => {
+    const v = Math.sin(i * 269.5 + seed * 97.3) * 24634.6345;
+    return v - Math.floor(v);
+  };
+  const at = (extra: React.CSSProperties): React.CSSProperties => ({
+    left: x,
+    top: y,
+    ...extra,
+  });
+  if (theme === "sakura") {
+    return (
+      <div className="burst-layer" aria-hidden="true">
+        {Array.from({ length: 9 }, (_, i) => (
+          <span
+            key={i}
+            className="burst-petal"
+            style={at({
+              width: 9 + rand(i, 1) * 7,
+              height: 7 + rand(i, 2) * 6,
+              animationDelay: `${rand(i, 3) * 0.12}s`,
+              "--dx": `${(rand(i, 4) - 0.5) * 170}px`,
+              "--dy": `${(rand(i, 5) - 0.35) * 120}px`,
+              "--rot": `${(rand(i, 6) - 0.5) * 340}deg`,
+            } as React.CSSProperties)}
+          />
+        ))}
+      </div>
+    );
+  }
+  if (theme === "sora") {
+    return (
+      <div className="burst-layer" aria-hidden="true">
+        <span className="burst-cloud" style={at({})} />
+        <span
+          className="burst-cloud burst-cloud-sub"
+          style={at({
+            marginLeft: -64,
+            marginTop: 8,
+            animationDelay: "0.08s",
+          })}
+        />
+        <span
+          className="burst-cloud burst-cloud-sub"
+          style={at({
+            marginLeft: 6,
+            marginTop: 12,
+            animationDelay: "0.16s",
+          })}
+        />
+      </div>
+    );
+  }
+  if (theme === "yoru") {
+    return (
+      <div className="burst-layer" aria-hidden="true">
+        <span className="shooting-star" style={at({})} />
+        <span className="burst-glow" style={at({})} />
+      </div>
+    );
+  }
+  if (theme === "mint") {
+    return (
+      <div className="burst-layer" aria-hidden="true">
+        {Array.from({ length: 7 }, (_, i) => {
+          const size = 8 + rand(i, 1) * 16;
+          return (
+            <span
+              key={i}
+              className="burst-bubble"
+              style={at({
+                width: size,
+                height: size,
+                animationDelay: `${rand(i, 3) * 0.15}s`,
+                "--dx": `${(rand(i, 4) - 0.5) * 120}px`,
+                "--dy": `${-(60 + rand(i, 5) * 110)}px`,
+              } as React.CSSProperties)}
+            />
+          );
+        })}
+      </div>
+    );
+  }
+  return (
+    <div className="burst-layer" aria-hidden="true">
+      {Array.from({ length: 6 }, (_, i) => (
+        <span
+          key={i}
+          className="burst-dot"
+          style={at({
+            animationDelay: `${rand(i, 3) * 0.1}s`,
+            "--dx": `${(rand(i, 4) - 0.5) * 130}px`,
+            "--dy": `${(rand(i, 5) - 0.5) * 130}px`,
+          } as React.CSSProperties)}
+        />
+      ))}
+    </div>
+  );
+}
+
 function AnimatedMoney({ value }: { value: number | null }) {
   const [display, setDisplay] = useState(0);
   const prevRef = useRef(0);
@@ -283,6 +392,26 @@ export function DashboardClient({
 
   // 設定
   const [settings, setSettings] = useState<AppSettings | null>(null);
+  const [bgBursts, setBgBursts] = useState<
+    { id: number; x: number; y: number }[]
+  >([]);
+
+  // 何もないところをクリックしたら、テーマに合った演出を出す
+  const handleBgClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const t = e.target as HTMLElement;
+    const onEmpty =
+      t === e.currentTarget ||
+      t.tagName === "MAIN" ||
+      t.closest(".bg-decor") !== null;
+    if (!onEmpty) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = Date.now() + Math.random();
+    setBgBursts((b) => [...b.slice(-5), { id, x: e.clientX, y: e.clientY }]);
+    window.setTimeout(
+      () => setBgBursts((b) => b.filter((x) => x.id !== id)),
+      1900,
+    );
+  };
   const [showSettings, setShowSettings] = useState(false);
 
   // メモ履歴チップ・連続記録・月始めのまとめ
@@ -674,8 +803,18 @@ export function DashboardClient({
     <div
       data-theme={settings?.bgTheme ?? "standard"}
       style={{ background: bg, minHeight: "100vh" }}
+      onClick={handleBgClick}
     >
       {settings && <BgDecor theme={settings.bgTheme} />}
+      {settings &&
+        bgBursts.map((b) => (
+          <BurstFx
+            key={b.id}
+            theme={settings.bgTheme}
+            x={b.x}
+            y={b.y}
+          />
+        ))}
       <main className="relative z-[1] mx-auto w-full max-w-3xl flex-1 px-4 pt-8 pb-24 sm:pb-8">
         <header className="flex items-center justify-between">
           <div>
