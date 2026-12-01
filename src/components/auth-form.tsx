@@ -264,7 +264,7 @@ export function AuthForm({
 
         <form
           onSubmit={handleVerifyOtp}
-          className="auth-card mt-8 space-y-4 rounded-[1.75rem] bg-white/85 p-6 shadow-xl ring-1 ring-black/5 backdrop-blur"
+          className="auth-card mt-8 space-y-4 rounded-[1.75rem] bg-white/70 p-6 shadow-xl ring-1 ring-black/5 backdrop-blur"
         >
           <p className="text-sm leading-relaxed text-neutral-600">
             認証コードを <span className="font-medium">{email}</span>{" "}
@@ -336,7 +336,7 @@ export function AuthForm({
 
       <form
         onSubmit={handleSubmit}
-        className="auth-card mt-8 space-y-4 rounded-[1.75rem] bg-white/85 p-6 shadow-xl ring-1 ring-black/5 backdrop-blur"
+        className="auth-card mt-8 space-y-4 rounded-[1.75rem] bg-white/70 p-6 shadow-xl ring-1 ring-black/5 backdrop-blur"
       >
         {isSignup && (
           <label className="block">
