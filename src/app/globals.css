@@ -1303,3 +1303,18 @@ main .text-slate-500 {
     opacity: 1;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .loader-coin,
+  .loader-shadow,
+  .loader-dot {
+    animation: none;
+  }
+}
+
+
+
+
+
+
+
