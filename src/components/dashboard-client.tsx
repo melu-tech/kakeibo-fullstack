@@ -1538,23 +1538,31 @@ export function DashboardClient({
           {burstId > 0 && burstKind === "income" && (
             <div
               key={burstId}
-              className="pointer-events-none absolute inset-x-0 top-0 z-10 h-0"
+              className="pointer-events-none absolute inset-0 z-10"
               aria-hidden="true"
             >
-              {/* 収入は貯まるイメージ：コインがじゃらっと降って下に積み上がる */}
-              {Array.from({ length: 16 }).map((_, i) => (
-                <span
-                  key={i}
-                  className="coin-pile"
-                  style={
-                    {
-                      left: `${4 + ((i * 5.9) % 90)}%`,
-                      "--land": `${212 + (i % 5) * 9}px`,
-                      animationDelay: `${(i % 8) * 0.06}s`,
-                    } as React.CSSProperties
-                  }
-                />
-              ))}
+              {/* 収入は集まるイメージ：コインが周りから入力欄の真ん中へ集まってくる */}
+              {Array.from({ length: 16 }).map((_, i) => {
+                const ang = ((i * 137.5) % 360) * (Math.PI / 180);
+                const rx = 150 + (i % 4) * 35;
+                const ry = 65 + (i % 3) * 26;
+                return (
+                  <span
+                    key={i}
+                    className="coin-gather"
+                    style={
+                      {
+                        "--sx": `${Math.cos(ang) * rx}px`,
+                        "--sy": `${Math.sin(ang) * ry}px`,
+                        "--ex": `${((i * 53) % 97) - 48}px`,
+                        "--ey": `${((i * 29) % 41) - 20}px`,
+                        "--rot": `${(i % 2 === 0 ? 1 : -1) * (120 + (i % 5) * 40)}deg`,
+                        animationDelay: `${(i % 8) * 0.05}s`,
+                      } as React.CSSProperties
+                    }
+                  />
+                );
+              })}
             </div>
           )}
           {burstId > 0 && burstKind === "expense" && (
