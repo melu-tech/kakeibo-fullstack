@@ -87,6 +87,73 @@ function loadMemoHistory(): MemoEntry[] {
 }
 
 // 金額のカウントアップ表示
+// 背景テーマのアニメーション装飾（CSSアニメーションのみ・操作不可レイヤー）
+// 位置や速さは添字から決定的に作る（再描画でちらつかないように）
+function BgDecor({ theme }: { theme: string }) {
+  if (theme === "standard") return null;
+  if (theme === "sora") {
+    return (
+      <div className="bg-decor" aria-hidden="true">
+        <div className="sora-flow" />
+      </div>
+    );
+  }
+  const rand = (i: number, seed: number) => {
+    const x = Math.sin(i * 127.1 + seed * 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  const items =
+    theme === "sakura"
+      ? Array.from({ length: 14 }, (_, i) => ({
+          key: i,
+          className: "petal",
+          style: {
+            left: `${rand(i, 1) * 100}%`,
+            width: 9 + rand(i, 2) * 8,
+            height: 7 + rand(i, 3) * 6,
+            animationDuration: `${9 + rand(i, 4) * 8}s`,
+            animationDelay: `${-rand(i, 5) * 16}s`,
+          } as React.CSSProperties,
+        }))
+      : theme === "mint"
+        ? Array.from({ length: 12 }, (_, i) => {
+            const size = 10 + rand(i, 2) * 26;
+            return {
+              key: i,
+              className: "bubble",
+              style: {
+                left: `${rand(i, 1) * 100}%`,
+                width: size,
+                height: size,
+                animationDuration: `${11 + rand(i, 4) * 9}s`,
+                animationDelay: `${-rand(i, 5) * 18}s`,
+              } as React.CSSProperties,
+            };
+          })
+        : Array.from({ length: 42 }, (_, i) => {
+            const size = 1.5 + rand(i, 2) * 2;
+            return {
+              key: i,
+              className: "star",
+              style: {
+                left: `${rand(i, 1) * 100}%`,
+                top: `${rand(i, 6) * 100}%`,
+                width: size,
+                height: size,
+                animationDuration: `${1.6 + rand(i, 4) * 2.6}s`,
+                animationDelay: `${-rand(i, 5) * 4}s`,
+              } as React.CSSProperties,
+            };
+          });
+  return (
+    <div className="bg-decor" aria-hidden="true">
+      {items.map((p) => (
+        <span key={p.key} className={p.className} style={p.style} />
+      ))}
+    </div>
+  );
+}
+
 function AnimatedMoney({ value }: { value: number | null }) {
   const [display, setDisplay] = useState(0);
   const prevRef = useRef(0);
@@ -544,7 +611,8 @@ export function DashboardClient({
       data-theme={settings?.bgTheme ?? "standard"}
       style={{ background: bg, minHeight: "100vh" }}
     >
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-8 pb-24 sm:pb-8">
+      {settings && <BgDecor theme={settings.bgTheme} />}
+      <main className="relative z-[1] mx-auto w-full max-w-3xl flex-1 px-4 pt-8 pb-24 sm:pb-8">
         <header className="flex items-center justify-between">
           <div>
             <h1 className="text-xl font-semibold tracking-tight">
