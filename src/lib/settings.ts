@@ -1,0 +1,75 @@
+// アプリ設定（静的版の設定画面と同等）：効果音・文字・背景デザイン
+// 端末ローカルに保存する（アカウントには紐づけない）
+export type BgTheme = "standard" | "sakura" | "sora" | "mint" | "yoru";
+export type FontFamilyKey = "gothic" | "maru" | "mincho" | "mono";
+
+export type AppSettings = {
+  soundEnabled: boolean;
+  volume: number; // 0〜1
+  fontSize: number; // html の font-size (px)
+  fontFamily: FontFamilyKey;
+  bgTheme: BgTheme;
+  hiddenNames: string[]; // チップから消したメモ名
+};
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  soundEnabled: true,
+  volume: 0.8,
+  fontSize: 16,
+  fontFamily: "gothic",
+  bgTheme: "standard",
+  hiddenNames: [],
+};
+
+const KEY = "kakeibo-fullstack-settings-v1";
+
+export function loadSettings(): AppSettings {
+  if (typeof window === "undefined") return DEFAULT_SETTINGS;
+  try {
+    const raw = window.localStorage.getItem(KEY);
+    if (!raw) return DEFAULT_SETTINGS;
+    return { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<AppSettings>) };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export function saveSettings(s: AppSettings) {
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify(s));
+  } catch {
+    // 保存できない環境では何もしない
+  }
+}
+
+export const FONT_STACKS: Record<FontFamilyKey, string> = {
+  gothic:
+    '"Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif',
+  maru: '"Hiragino Maru Gothic ProN", "Hiragino Maru Gothic Pro", "Noto Sans JP", sans-serif',
+  mincho:
+    '"Hiragino Mincho ProN", "Hiragino Mincho Pro", "Yu Mincho", "Noto Serif JP", serif',
+  mono: '"SF Mono", Menlo, Consolas, "Noto Sans Mono", monospace',
+};
+
+export const FONT_LABELS: Record<FontFamilyKey, string> = {
+  gothic: "標準ゴシック",
+  maru: "丸ゴシック",
+  mincho: "明朝体",
+  mono: "等幅",
+};
+
+export const BG_LABELS: Record<BgTheme, string> = {
+  standard: "スタンダード",
+  sakura: "さくら",
+  sora: "そら",
+  mint: "ミント",
+  yoru: "よる",
+};
+
+export const BG_STYLES: Record<BgTheme, string | undefined> = {
+  standard: undefined,
+  sakura: "linear-gradient(180deg, #fff5f7 0%, #ffeef3 100%)",
+  sora: "linear-gradient(180deg, #f0f7ff 0%, #e3efff 100%)",
+  mint: "linear-gradient(180deg, #f2fbf6 0%, #e4f6ec 100%)",
+  yoru: "#111827",
+};

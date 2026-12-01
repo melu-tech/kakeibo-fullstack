@@ -10,6 +10,15 @@ const SOURCES: Record<SoundKind, string> = {
 
 let audios: Record<SoundKind, HTMLAudioElement> | null = null;
 let unlocked = false;
+let config = { enabled: true, volume: 0.8 };
+
+// 設定画面から効果音のオン/オフと音量を反映する
+export function setSoundConfig(next: { enabled: boolean; volume: number }) {
+  config = next;
+  if (audios) {
+    for (const a of Object.values(audios)) a.volume = next.volume;
+  }
+}
 
 function ensure(): Record<SoundKind, HTMLAudioElement> | null {
   if (typeof window === "undefined") return null;
@@ -21,6 +30,7 @@ function ensure(): Record<SoundKind, HTMLAudioElement> | null {
     };
     for (const a of Object.values(audios)) {
       a.preload = "auto";
+      a.volume = config.volume;
       a.load();
     }
   }
@@ -43,6 +53,7 @@ export function unlockSounds() {
 }
 
 export function playSound(kind: SoundKind) {
+  if (!config.enabled) return;
   const a = ensure();
   if (!a) return;
   const el = a[kind];
