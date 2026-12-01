@@ -383,7 +383,7 @@ function BgDecor({ theme }: { theme: string }) {
           </g>
           </svg>
         </span>
-    )))}
+        ))}
         <span className="sun-rays" />
         <span className="sun" />
         <svg
