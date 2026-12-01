@@ -25,9 +25,7 @@ export function AppLoader() {
         <span key={p.key} className="petal" style={p.style} aria-hidden="true" />
       ))}
       <div className="loader-inner">
-        <div className="loader-coin" aria-hidden="true">
-          ¥
-        </div>
+        <div className="loader-coin" aria-hidden="true" />
         <div className="loader-shadow" aria-hidden="true" />
         <p className="auth-title loader-title">家計管理アプリ</p>
         <p className="loader-text">
