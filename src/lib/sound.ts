@@ -1,11 +1,12 @@
 // 効果音（効果音ラボの音源、静的版と同じ割り当て）
-// 収入 = お金がジャラジャラ / 支出 = レジスターで精算 / エラー = コインが飛んでいく音
-type SoundKind = "income" | "expense" | "error";
+// 収入 = お金がジャラジャラ / 支出 = レジスターで精算 / エラー = コインが飛んでいく音 / 達成 = ファンファーレ
+type SoundKind = "income" | "expense" | "error" | "fanfare";
 
 const SOURCES: Record<SoundKind, string> = {
   income: "/coins-jarajara.mp3",
   expense: "/register-checkout.mp3",
   error: "/coin-flyaway.mp3",
+  fanfare: "/fanfare.mp3",
 };
 
 let audios: Record<SoundKind, HTMLAudioElement> | null = null;
@@ -27,6 +28,7 @@ function ensure(): Record<SoundKind, HTMLAudioElement> | null {
       income: new Audio(SOURCES.income),
       expense: new Audio(SOURCES.expense),
       error: new Audio(SOURCES.error),
+      fanfare: new Audio(SOURCES.fanfare),
     };
     for (const a of Object.values(audios)) {
       a.preload = "auto";
@@ -65,30 +67,15 @@ export function playSound(kind: SoundKind) {
   }
 }
 
-// 達成時のファンファーレ（WebAudioで合成する短いアルペジオ）
-let audioCtx: AudioContext | null = null;
-
+// 達成時のファンファーレ（専用音源を再生）
 export function playFanfare() {
   if (!config.enabled) return;
+  const a = ensure();
+  if (!a) return;
   try {
-    audioCtx ??= new AudioContext();
-    const ctx = audioCtx;
-    if (ctx.state === "suspended") void ctx.resume();
-    const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
-    notes.forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.value = freq;
-      const start = ctx.currentTime + i * 0.11;
-      gain.gain.setValueAtTime(0, start);
-      gain.gain.linearRampToValueAtTime(0.25 * config.volume, start + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.5);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + 0.55);
-    });
+    a.fanfare.currentTime = 0;
+    void a.fanfare.play().catch(() => {});
   } catch {
-    // 鳴らせない環境では何もしない
+    // 再生できない環境では何もしない
   }
 }
