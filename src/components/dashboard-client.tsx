@@ -511,10 +511,51 @@ function BurstFx({
     );
   }
   if (theme === "yoru") {
+    const flip = Math.round(x) % 2 === 0;
     return (
       <div className="burst-layer" aria-hidden="true">
-        <span className="shooting-star" style={at({})} />
-        <span className="burst-glow" style={at({})} />
+        <span
+          className="arc-wrap"
+          style={at({
+            transform: flip ? "scaleX(-1)" : undefined,
+          } as React.CSSProperties)}
+        >
+          <span className="burst-glow" />
+          <span className="shooting-star-arc" />
+          <svg
+            className="kira-sparkle"
+            style={{ left: 246, top: -18 }}
+            viewBox="0 0 40 40"
+            aria-hidden="true"
+          >
+            <path
+              d="M20 0 L24 16 L40 20 L24 24 L20 40 L16 24 L0 20 L16 16 Z"
+              fill="#fff7ae"
+            />
+          </svg>
+          <svg
+            className="kira-sparkle"
+            style={{ left: 208, top: -34, width: 20, height: 20, animationDelay: "0.68s" }}
+            viewBox="0 0 40 40"
+            aria-hidden="true"
+          >
+            <path
+              d="M20 0 L24 16 L40 20 L24 24 L20 40 L16 24 L0 20 L16 16 Z"
+              fill="#ffffff"
+            />
+          </svg>
+          <svg
+            className="kira-sparkle"
+            style={{ left: 288, top: 22, width: 18, height: 18, animationDelay: "0.88s" }}
+            viewBox="0 0 40 40"
+            aria-hidden="true"
+          >
+            <path
+              d="M20 0 L24 16 L40 20 L24 24 L20 40 L16 24 L0 20 L16 16 Z"
+              fill="#dbeafe"
+            />
+          </svg>
+        </span>
       </div>
     );
   }
