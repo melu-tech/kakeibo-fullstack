@@ -130,6 +130,92 @@ function SakuraTrees() {
   );
 }
 
+// 秋のお寺（五重塔）＋紅葉の木
+function TempleScene() {
+  return (
+    <svg
+      className="temple"
+      viewBox="0 0 1440 240"
+      preserveAspectRatio="xMidYMax slice"
+      aria-hidden="true"
+    >
+      <rect x="0" y="224" width="1440" height="16" fill="#eab676" opacity="0.55" />
+      <g>
+        <rect x="197" y="18" width="3" height="26" fill="#5d4037" />
+        <circle cx="198.5" cy="24" r="4.5" fill="none" stroke="#5d4037" strokeWidth="2" />
+        <circle cx="198.5" cy="34" r="3.8" fill="none" stroke="#5d4037" strokeWidth="2" />
+        <circle cx="198.5" cy="43" r="3" fill="none" stroke="#5d4037" strokeWidth="2" />
+        <path d="M128,84 Q200,58 272,84 L258,96 L142,96 Z" fill="#9c3d2a" />
+        <rect x="168" y="96" width="64" height="20" fill="#7c4a2d" />
+        <path d="M118,132 Q200,104 282,132 L266,145 L134,145 Z" fill="#9c3d2a" />
+        <rect x="160" y="145" width="80" height="22" fill="#7c4a2d" />
+        <path d="M106,182 Q200,152 294,182 L276,196 L124,196 Z" fill="#9c3d2a" />
+        <rect x="150" y="196" width="100" height="28" fill="#7c4a2d" />
+        <rect x="104" y="224" width="192" height="8" fill="#6d4c41" />
+      </g>
+      <g>
+        <path d="M1180,232 C1176,200 1178,176 1183,148" stroke="#6d4c41" strokeWidth="10" fill="none" strokeLinecap="round" />
+        <path d="M1182,182 C1164,168 1154,156 1146,138" stroke="#6d4c41" strokeWidth="6" fill="none" strokeLinecap="round" />
+        <path d="M1183,172 C1196,158 1204,146 1208,128" stroke="#6d4c41" strokeWidth="6" fill="none" strokeLinecap="round" />
+        <circle cx="1180" cy="106" r="44" fill="#d94f30" />
+        <circle cx="1142" cy="126" r="31" fill="#e2725b" />
+        <circle cx="1218" cy="128" r="33" fill="#eda33c" />
+        <circle cx="1164" cy="84" r="27" fill="#e8833a" />
+        <circle cx="1200" cy="86" r="26" fill="#d94f30" opacity="0.92" />
+      </g>
+    </svg>
+  );
+}
+
+// 冬の景色（合掌造りの家・雪だるま・枯れ木）
+function WinterScene() {
+  return (
+    <svg
+      className="winter-scene"
+      viewBox="0 0 1440 240"
+      preserveAspectRatio="xMidYMax slice"
+      aria-hidden="true"
+    >
+      <path d="M0,204 Q360,186 720,200 T1440,196 V240 H0 Z" fill="#ffffff" />
+      <g>
+        <path d="M250,238 C247,206 249,182 254,152" stroke="#7d8ea3" strokeWidth="10" fill="none" strokeLinecap="round" />
+        <path d="M252,182 C236,168 224,158 214,140" stroke="#7d8ea3" strokeWidth="6" fill="none" strokeLinecap="round" />
+        <path d="M253,170 C266,158 276,148 282,130" stroke="#7d8ea3" strokeWidth="6" fill="none" strokeLinecap="round" />
+        <path d="M254,154 C246,142 242,130 242,116" stroke="#7d8ea3" strokeWidth="5" fill="none" strokeLinecap="round" />
+        <path d="M214,140 C208,132 206,124 207,114" stroke="#7d8ea3" strokeWidth="4" fill="none" strokeLinecap="round" />
+      </g>
+      <g>
+        <rect x="545" y="140" width="150" height="72" fill="#6d5b49" />
+        <path d="M528,146 L620,52 L712,146 L688,146 L620,80 L552,146 Z" fill="#ffffff" stroke="#c9d9ea" strokeWidth="2" />
+        <path d="M552,146 L620,80 L688,146 L664,146 L620,102 L576,146 Z" fill="#e8f1fa" />
+        <rect x="606" y="168" width="28" height="44" fill="#4e3f30" />
+        <rect x="560" y="158" width="24" height="24" fill="#ffd66e" />
+        <rect x="656" y="158" width="24" height="24" fill="#ffd66e" opacity="0.85" />
+      </g>
+      <g>
+        <path d="M1032,166 L1006,150" stroke="#7a5c44" strokeWidth="4" strokeLinecap="round" />
+        <path d="M1068,166 L1092,152" stroke="#7a5c44" strokeWidth="4" strokeLinecap="round" />
+        <circle cx="1050" cy="200" r="27" fill="#ffffff" stroke="#d7e5f2" strokeWidth="2" />
+        <circle cx="1050" cy="158" r="19" fill="#ffffff" stroke="#d7e5f2" strokeWidth="2" />
+        <rect x="1032" y="170" width="36" height="9" rx="4.5" fill="#e05252" />
+        <rect x="1060" y="176" width="9" height="18" fill="#e05252" />
+        <circle cx="1043" cy="154" r="2.2" fill="#33475b" />
+        <circle cx="1057" cy="154" r="2.2" fill="#33475b" />
+        <path d="M1069,159 L1085,162 L1069,165 Z" fill="#f59e0b" />
+        <circle cx="1050" cy="192" r="2.4" fill="#33475b" />
+        <circle cx="1050" cy="206" r="2.4" fill="#33475b" />
+      </g>
+      <g>
+        <path d="M1300,120 L1332,176 L1268,176 Z" fill="#5f7d6a" />
+        <path d="M1300,120 L1318,152 L1282,152 Z" fill="#ffffff" />
+        <path d="M1300,152 L1340,214 L1260,214 Z" fill="#5f7d6a" />
+        <path d="M1300,152 L1322,186 L1278,186 Z" fill="#ffffff" opacity="0.85" />
+        <rect x="1295" y="212" width="10" height="14" fill="#6d5b49" />
+      </g>
+    </svg>
+  );
+}
+
 // 背景テーマのアニメーション装飾（CSSアニメーションのみ・操作不可レイヤー）
 // 位置や速さは添字から決定的に作る（再描画でちらつかないように）
 function BgDecor({ theme }: { theme: string }) {
@@ -174,6 +260,96 @@ function BgDecor({ theme }: { theme: string }) {
         <SakuraTrees />
         {petals.map((p) => (
           <span key={p.key} className="petal" style={p.style} />
+        ))}
+      </div>
+    );
+  }
+  if (theme === "summer") {
+    return (
+      <div className="bg-decor" aria-hidden="true">
+        <span className="sun" />
+        <svg
+          className="sea"
+          viewBox="0 0 1440 240"
+          preserveAspectRatio="xMidYMax slice"
+        >
+          <rect x="0" y="176" width="1440" height="64" fill="#2ea3dd" />
+          <g className="wave-a">
+            <path
+              d="M-40,182 Q60,164 160,182 T360,182 T560,182 T760,182 T960,182 T1160,182 T1360,182 T1560,182 V240 H-40 Z"
+              fill="#57bde9"
+              opacity="0.85"
+            />
+          </g>
+          <g className="wave-b">
+            <path
+              d="M-40,202 Q60,186 160,202 T360,202 T560,202 T760,202 T960,202 T1160,202 T1360,202 T1560,202 V240 H-40 Z"
+              fill="#8fd4f5"
+              opacity="0.9"
+            />
+          </g>
+          <path
+            d="M0,222 Q120,214 260,222 T560,222 T860,222 T1160,222 T1440,222 V240 H0 Z"
+            fill="#cdeffb"
+            opacity="0.8"
+          />
+        </svg>
+      </div>
+    );
+  }
+  if (theme === "autumn") {
+    const leafColors = ["#d94f30", "#e2725b", "#eda33c", "#e8833a"];
+    const leaves = Array.from({ length: 16 }, (_, i) => ({
+      key: i,
+      color: leafColors[i % leafColors.length],
+      style: {
+        left: `${rand(i, 1) * 100}%`,
+        width: 15 + rand(i, 2) * 12,
+        height: 15 + rand(i, 2) * 12,
+        animationDuration: `${9 + rand(i, 4) * 8}s`,
+        animationDelay: `${-rand(i, 5) * 16}s`,
+      } as React.CSSProperties,
+    }));
+    return (
+      <div className="bg-decor" aria-hidden="true">
+        <TempleScene />
+        {leaves.map((l) => (
+          <svg
+            key={l.key}
+            className="leaf"
+            style={l.style}
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path
+              d="M12 1.5l2.2 5.3 4.3-2.3-1.7 4.9 4.9 1-3.6 3.6 1.9 4.1-5.1-1.2-.7 5.4h-2.4l-.7-5.4-5.1 1.2 1.9-4.1L2.3 10.4l4.9-1L5.5 4.5l4.3 2.3z"
+              fill={l.color}
+            />
+          </svg>
+        ))}
+      </div>
+    );
+  }
+  if (theme === "winter") {
+    const snows = Array.from({ length: 36 }, (_, i) => {
+      const size = 3 + rand(i, 2) * 5;
+      return {
+        key: i,
+        style: {
+          left: `${rand(i, 1) * 100}%`,
+          width: size,
+          height: size,
+          animationDuration: `${7 + rand(i, 4) * 9}s`,
+          animationDelay: `${-rand(i, 5) * 16}s`,
+          "--so": 0.45 + rand(i, 6) * 0.5,
+        } as React.CSSProperties,
+      };
+    });
+    return (
+      <div className="bg-decor" aria-hidden="true">
+        <WinterScene />
+        {snows.map((s) => (
+          <span key={s.key} className="snow" style={s.style} />
         ))}
       </div>
     );
@@ -285,6 +461,66 @@ function BurstFx({
       <div className="burst-layer" aria-hidden="true">
         <span className="shooting-star" style={at({})} />
         <span className="burst-glow" style={at({})} />
+      </div>
+    );
+  }
+  if (theme === "summer") {
+    return (
+      <div className="burst-layer" aria-hidden="true">
+        {Array.from({ length: 8 }, (_, i) => (
+          <span
+            key={i}
+            className="burst-dot"
+            style={at({
+              background: "#38bdf8",
+              animationDelay: `${rand(i, 3) * 0.1}s`,
+              "--dx": `${(rand(i, 4) - 0.5) * 150}px`,
+              "--dy": `${(rand(i, 5) - 0.6) * 140}px`,
+            } as React.CSSProperties)}
+          />
+        ))}
+      </div>
+    );
+  }
+  if (theme === "autumn") {
+    return (
+      <div className="burst-layer" aria-hidden="true">
+        {Array.from({ length: 8 }, (_, i) => (
+          <span
+            key={i}
+            className="burst-petal"
+            style={at({
+              background:
+                "linear-gradient(135deg, #f6b352, #d94f30)",
+              borderRadius: "2px 70% 2px 70%",
+              width: 11 + rand(i, 1) * 6,
+              height: 11 + rand(i, 2) * 6,
+              animationDelay: `${rand(i, 3) * 0.12}s`,
+              "--dx": `${(rand(i, 4) - 0.5) * 170}px`,
+              "--dy": `${(rand(i, 5) - 0.35) * 120}px`,
+              "--rot": `${(rand(i, 6) - 0.5) * 340}deg`,
+            } as React.CSSProperties)}
+          />
+        ))}
+      </div>
+    );
+  }
+  if (theme === "winter") {
+    return (
+      <div className="burst-layer" aria-hidden="true">
+        {Array.from({ length: 9 }, (_, i) => (
+          <span
+            key={i}
+            className="burst-dot"
+            style={at({
+              background: "#ffffff",
+              boxShadow: "0 0 6px 2px rgba(170, 205, 240, 0.8)",
+              animationDelay: `${rand(i, 3) * 0.1}s`,
+              "--dx": `${(rand(i, 4) - 0.5) * 140}px`,
+              "--dy": `${(rand(i, 5) - 0.4) * 120}px`,
+            } as React.CSSProperties)}
+          />
+        ))}
       </div>
     );
   }
