@@ -92,6 +92,104 @@ a {
   }
 }
 
+/* 収入の貯まるエフェクト：コインが降って下に積み上がる */
+@keyframes coin-pile {
+  0% {
+    transform: translateY(-8px) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  55% {
+    transform: translateY(var(--land)) rotate(200deg);
+    opacity: 1;
+  }
+  68% {
+    transform: translateY(calc(var(--land) - 14px)) rotate(240deg);
+  }
+  80% {
+    transform: translateY(var(--land)) rotate(258deg);
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(var(--land)) rotate(262deg);
+    opacity: 0;
+  }
+}
+
+.coin-pile {
+  position: absolute;
+  top: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #ffe98a, #f5c542 55%, #d99a16);
+  border: 2px solid #b97e0c;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+  animation: coin-pile 1.5s ease-in forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coin-pile {
+    animation: none;
+    display: none;
+  }
+}
+
+/* 支出の散財エフェクト：コインとお札が外へ飛んでいく */
+@keyframes fly-out {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(1);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.85);
+    opacity: 0;
+  }
+}
+
+.coin-flyout {
+  position: absolute;
+  top: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #ffe98a, #f5c542 55%, #d99a16);
+  border: 2px solid #b97e0c;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+  animation: fly-out 0.85s cubic-bezier(0.17, 0.67, 0.35, 1) forwards;
+}
+
+.bill-particle {
+  position: absolute;
+  top: 6px;
+  width: 36px;
+  height: 20px;
+  border-radius: 3px;
+  background: linear-gradient(135deg, #dcebc9, #a8c686 60%, #8fb573);
+  border: 1.5px solid #6d9153;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.4);
+  pointer-events: none;
+  animation: fly-out 0.95s cubic-bezier(0.17, 0.67, 0.35, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coin-flyout,
+  .bill-particle {
+    animation: none;
+    display: none;
+  }
+}
+
 /* エラー時のフォームの揺れ */
 @keyframes shake {
   10%,
