@@ -1313,7 +1313,7 @@ export function DashboardClient({
 
             <div className="mt-3 rounded-2xl bg-amber-50 px-4 py-3 text-center">
               <a
-                href="https://ofuse.me/722793dd"
+                href="https://ofuse.me/melup_3"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-sm font-medium text-amber-700 underline underline-offset-2 hover:text-amber-900"
@@ -1904,7 +1904,7 @@ export function DashboardClient({
 
         <p className="mt-6 pb-2 text-center text-xs text-neutral-400">
           <a
-            href="https://ofuse.me/722793dd"
+            href="https://ofuse.me/melup_3"
             target="_blank"
             rel="noopener noreferrer"
             className="underline underline-offset-2 hover:text-neutral-600"
