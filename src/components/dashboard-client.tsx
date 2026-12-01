@@ -87,35 +87,99 @@ function loadMemoHistory(): MemoEntry[] {
 }
 
 // 金額のカウントアップ表示
+// 桜の木を横一列に並べた「桜並木」（画面下部）
+function SakuraTrees() {
+  const trees = [
+    { x: 70, s: 1.05 },
+    { x: 330, s: 0.85 },
+    { x: 580, s: 1.15 },
+    { x: 850, s: 0.9 },
+    { x: 1100, s: 1.1 },
+    { x: 1360, s: 0.95 },
+  ];
+  return (
+    <svg
+      className="sakura-trees"
+      viewBox="0 0 1440 240"
+      preserveAspectRatio="xMidYMax slice"
+      aria-hidden="true"
+    >
+      <rect x="0" y="222" width="1440" height="18" fill="#f6c9d8" opacity="0.55" />
+      <defs>
+        <g id="sakura-tree">
+          <path d="M0,0 C-4,-38 -2,-72 3,-106" stroke="#7c5a44" strokeWidth="11" fill="none" strokeLinecap="round" />
+          <path d="M2,-76 C-16,-90 -28,-102 -36,-122" stroke="#7c5a44" strokeWidth="6" fill="none" strokeLinecap="round" />
+          <path d="M3,-86 C15,-99 24,-111 28,-130" stroke="#7c5a44" strokeWidth="6" fill="none" strokeLinecap="round" />
+          <path d="M2,-97 C-5,-112 -7,-126 -5,-142" stroke="#7c5a44" strokeWidth="5" fill="none" strokeLinecap="round" />
+          <circle cx="0" cy="-148" r="47" fill="#ffb7cd" />
+          <circle cx="-40" cy="-126" r="34" fill="#ffc2d6" />
+          <circle cx="40" cy="-128" r="36" fill="#ff9ebb" />
+          <circle cx="-17" cy="-168" r="30" fill="#ffd7e6" />
+          <circle cx="21" cy="-166" r="29" fill="#ffc2d6" />
+          <circle cx="0" cy="-124" r="36" fill="#ffb7cd" opacity="0.9" />
+        </g>
+      </defs>
+      {trees.map((t, i) => (
+        <use
+          key={i}
+          href="#sakura-tree"
+          transform={`translate(${t.x} 234) scale(${t.s})`}
+        />
+      ))}
+    </svg>
+  );
+}
+
 // 背景テーマのアニメーション装飾（CSSアニメーションのみ・操作不可レイヤー）
 // 位置や速さは添字から決定的に作る（再描画でちらつかないように）
 function BgDecor({ theme }: { theme: string }) {
   if (theme === "standard") return null;
-  if (theme === "sora") {
-    return (
-      <div className="bg-decor" aria-hidden="true">
-        <div className="sora-flow" />
-      </div>
-    );
-  }
   const rand = (i: number, seed: number) => {
     const x = Math.sin(i * 127.1 + seed * 311.7) * 43758.5453;
     return x - Math.floor(x);
   };
+  if (theme === "sora") {
+    const clouds = Array.from({ length: 5 }, (_, i) => ({
+      key: i,
+      style: {
+        top: `${4 + rand(i, 1) * 46}%`,
+        width: 92 + rand(i, 2) * 84,
+        opacity: 0.55 + rand(i, 3) * 0.4,
+        animationDuration: `${85 + rand(i, 4) * 70}s`,
+        animationDelay: `${-rand(i, 5) * 130}s`,
+      } as React.CSSProperties,
+    }));
+    return (
+      <div className="bg-decor" aria-hidden="true">
+        <div className="sora-flow" />
+        {clouds.map((c) => (
+          <span key={c.key} className="cloud" style={c.style} />
+        ))}
+      </div>
+    );
+  }
+  if (theme === "sakura") {
+    const petals = Array.from({ length: 30 }, (_, i) => ({
+      key: i,
+      style: {
+        left: `${rand(i, 1) * 100}%`,
+        width: 9 + rand(i, 2) * 9,
+        height: 7 + rand(i, 3) * 7,
+        animationDuration: `${8 + rand(i, 4) * 8}s`,
+        animationDelay: `${-rand(i, 5) * 16}s`,
+      } as React.CSSProperties,
+    }));
+    return (
+      <div className="bg-decor" aria-hidden="true">
+        <SakuraTrees />
+        {petals.map((p) => (
+          <span key={p.key} className="petal" style={p.style} />
+        ))}
+      </div>
+    );
+  }
   const items =
-    theme === "sakura"
-      ? Array.from({ length: 14 }, (_, i) => ({
-          key: i,
-          className: "petal",
-          style: {
-            left: `${rand(i, 1) * 100}%`,
-            width: 9 + rand(i, 2) * 8,
-            height: 7 + rand(i, 3) * 6,
-            animationDuration: `${9 + rand(i, 4) * 8}s`,
-            animationDelay: `${-rand(i, 5) * 16}s`,
-          } as React.CSSProperties,
-        }))
-      : theme === "mint"
+    theme === "mint"
         ? Array.from({ length: 12 }, (_, i) => {
             const size = 10 + rand(i, 2) * 26;
             return {
