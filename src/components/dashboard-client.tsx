@@ -58,6 +58,9 @@ const INCOME_MILESTONES = [
   10000, 30000, 50000, 100000, 150000, 200000, 300000, 500000, 1000000,
 ];
 
+// 連続記録がこの日数を超えたら達成演出を出す
+const STREAK_MILESTONES = [3, 7, 14, 30, 60, 100, 200, 365];
+
 function currentMonth() {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
@@ -802,10 +805,15 @@ export function DashboardClient({
   const [burstId, setBurstId] = useState(0);
   const [burstKind, setBurstKind] = useState<"income" | "expense">("expense");
   const [errorFxId, setErrorFxId] = useState(0);
-  const [celebration, setCelebration] = useState<{
-    amount: number;
-    id: number;
-  } | null>(null);
+  const [celebration, setCelebration] = useState<
+    | { kind: "income"; amount: number; id: number }
+    | { kind: "streak"; days: number; id: number }
+    | null
+  >(null);
+  // 収入達成と連続記録達成が重なったら、連続記録の方を後ろに並べる
+  const [pendingStreak, setPendingStreak] = useState<number | null>(null);
+  const prevStreakRef = useRef<number | null>(null);
+  const lastSubmitRef = useRef(0);
 
   // 設定
   const [settings, setSettings] = useState<AppSettings | null>(null);
@@ -1008,12 +1016,43 @@ export function DashboardClient({
       .slice(0, 8);
   }, [memoHistory, settings]);
 
+  // 達成演出を閉じる（連続記録のお祝いが控えていたら続けて出す）
+  function dismissCelebration() {
+    if (pendingStreak !== null) {
+      const days = pendingStreak;
+      setPendingStreak(null);
+      setCelebration({ kind: "streak", days, id: Date.now() });
+      playFanfare();
+    } else {
+      setCelebration(null);
+    }
+  }
+
   // 達成演出は数秒で自動的に消す
   useEffect(() => {
     if (!celebration) return;
-    const t = setTimeout(() => setCelebration(null), 4200);
+    const t = setTimeout(dismissCelebration, 4200);
     return () => clearTimeout(t);
-  }, [celebration]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [celebration, pendingStreak]);
+
+  // 連続記録が節目の日数を超えたらお祝いする（登録直後の増加だけを対象にする）
+  useEffect(() => {
+    const prev = prevStreakRef.current;
+    prevStreakRef.current = streak;
+    if (prev === null || streak <= prev) return;
+    if (Date.now() - lastSubmitRef.current > 8000) return;
+    const crossed = STREAK_MILESTONES.filter((m) => prev < m && streak >= m);
+    if (crossed.length === 0) return;
+    const days = crossed[crossed.length - 1];
+    if (celebration) {
+      setPendingStreak(days);
+    } else {
+      setCelebration({ kind: "streak", days, id: Date.now() });
+      playFanfare();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [streak]);
 
   function resetForm() {
     setEditingId(null);
@@ -1072,8 +1111,10 @@ export function DashboardClient({
               (t) => prevIncomeTotal < t && prevIncomeTotal + amountNum >= t,
             )
           : [];
+      lastSubmitRef.current = Date.now();
       if (crossed.length > 0) {
         setCelebration({
+          kind: "income",
           amount: crossed[crossed.length - 1],
           id: Date.now(),
         });
@@ -1853,7 +1894,7 @@ export function DashboardClient({
         <div
           key={celebration.id}
           className="fixed inset-0 z-50 flex items-center justify-center"
-          onClick={() => setCelebration(null)}
+          onClick={dismissCelebration}
           role="presentation"
         >
           <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -1892,11 +1933,15 @@ export function DashboardClient({
           </div>
           <div className="pop relative mx-4 rounded-3xl bg-white px-8 py-7 text-center shadow-2xl">
             <p className="text-3xl font-bold tracking-tight">
-              {yen(celebration.amount)}達成！
+              {celebration.kind === "income"
+                ? `${yen(celebration.amount)}達成！`
+                : `${celebration.days}日連続記録！`}
             </p>
             <p className="mt-2 text-lg">おめでとう🎉</p>
             <p className="mt-1 text-sm text-neutral-500">
-              今月の収入が {yen(celebration.amount)} を超えました
+              {celebration.kind === "income"
+                ? `今月の収入が ${yen(celebration.amount)} を超えました`
+                : `${celebration.days}日連続で記録できました。この調子！`}
             </p>
           </div>
         </div>
