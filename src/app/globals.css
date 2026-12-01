@@ -984,3 +984,77 @@ main .text-slate-500 {
     transform: rotate(360deg);
   }
 }
+
+/* よるのクリック演出：弧を描く流れ星＋キラーン */
+.arc-wrap {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.arc-wrap .burst-glow {
+  left: 0;
+  top: 0;
+}
+
+.shooting-star-arc {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 74px;
+  height: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    #dbeafe 55%,
+    #ffffff 100%
+  );
+  filter: drop-shadow(0 0 6px rgba(191, 219, 254, 0.95));
+  offset-path: path("M 0 0 Q 130 -80 270 6");
+  offset-rotate: auto;
+  opacity: 0;
+  animation: shooting-arc 1.15s ease-out forwards;
+}
+
+@keyframes shooting-arc {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+.kira-sparkle {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  opacity: 0;
+  transform-origin: center;
+  filter: drop-shadow(0 0 8px rgba(255, 240, 170, 0.95));
+  animation: kira-flash 0.8s ease-out 0.78s forwards;
+}
+
+@keyframes kira-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(0deg);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.25) rotate(25deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.5) rotate(50deg);
+  }
+}
