@@ -1,8 +1,10 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { emailOTP } from "better-auth/plugins";
 
 import { db } from "@/db";
 import { account, session, user, verification } from "@/db/schema";
+import { isEmailOtpEnabled, sendOtpEmail } from "@/lib/mail";
 import { getSocialCredentials } from "@/lib/social";
 
 const google = getSocialCredentials("google");
@@ -23,6 +25,22 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
+  // メール認証コード（OTP）：RESEND_API_KEY があるときだけ有効。
+  // 新規登録するとコードが自動で送られ、登録フォームの中で確認する。
+  plugins: [
+    ...(isEmailOtpEnabled()
+      ? [
+          emailOTP({
+            sendVerificationOTP: async ({ email, otp }) => {
+              await sendOtpEmail(email, otp);
+            },
+            sendVerificationOnSignUp: true,
+            expiresIn: 300, // 5分
+            allowedAttempts: 5,
+          }),
+        ]
+      : []),
+  ],
   // ソーシャルログイン：環境変数に鍵がそろっているものだけ有効になる
   socialProviders: {
     ...(google ? { google } : {}),
