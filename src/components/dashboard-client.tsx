@@ -1433,7 +1433,7 @@ export function DashboardClient({
             </div>
 
             <div className="mt-5">
-              <p className="text-xs text-neutral-500"></p>
+              <p className="text-xs text-neutral-500">データのバックアップ</p>
               <div className="mt-2 flex gap-2">
                 <button
                   onClick={handleExport}
