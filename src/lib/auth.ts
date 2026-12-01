@@ -48,12 +48,15 @@ export const auth = betterAuth({
     // Xは users.email スコープを要求すると認可エラーになる
     // （メール取得にはX側の追加設定が必要）ため、メールなしの
     // スコープに絞る。メールはプレースホルダーが使われる。
+    // さらに認可エラーが続いたため、ログインに必要な最小の
+    // users.read のみに絞って切り分ける（このアプリはログイン後に
+    // X APIを叩かないので users.read で足りる）。
     ...(twitter
       ? {
           twitter: {
             ...twitter,
             disableDefaultScope: true,
-            scope: ["users.read", "tweet.read", "offline.access"],
+            scope: ["users.read"],
           },
         }
       : {}),
