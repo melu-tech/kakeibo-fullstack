@@ -1471,3 +1471,13 @@ main .text-slate-500 {
     display: none;
   }
 }
+
+/* 夏：持ち上げたビーチの下を砂色でつなぐ帯 */
+.sand-strip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 15.5vh;
+    background: linear-gradient(180deg, #f7dfa0 0%, #f3d489 100%);
+}
