@@ -20,7 +20,7 @@ import {
   saveSettings,
 } from "@/lib/settings";
 import type { AppSettings, BgTheme, FontFamilyKey } from "@/lib/settings";
-import { playSound, setSoundConfig, unlockSounds } from "@/lib/sound";
+import { playFanfare, playSound, setSoundConfig, unlockSounds } from "@/lib/sound";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/validation";
 
 type Tx = {
@@ -51,6 +51,11 @@ type MemoEntry = {
 
 const MEMO_KEY = "kakeibo-fullstack-memo-history-v1";
 const GREET_KEY = "kakeibo-fullstack-greeted-month";
+
+// 月の収入合計がこの金額を超えたら達成演出を出す
+const INCOME_MILESTONES = [
+  10000, 30000, 50000, 100000, 150000, 200000, 300000, 500000, 1000000,
+];
 
 function currentMonth() {
   const now = new Date();
@@ -140,6 +145,10 @@ export function DashboardClient({
   const [burstId, setBurstId] = useState(0);
   const [burstKind, setBurstKind] = useState<"income" | "expense">("expense");
   const [errorFxId, setErrorFxId] = useState(0);
+  const [celebration, setCelebration] = useState<{
+    amount: number;
+    id: number;
+  } | null>(null);
 
   // 設定
   const [settings, setSettings] = useState<AppSettings | null>(null);
@@ -315,6 +324,13 @@ export function DashboardClient({
       .slice(0, 8);
   }, [memoHistory, settings]);
 
+  // 達成演出は数秒で自動的に消す
+  useEffect(() => {
+    if (!celebration) return;
+    const t = setTimeout(() => setCelebration(null), 4200);
+    return () => clearTimeout(t);
+  }, [celebration]);
+
   function resetForm() {
     setEditingId(null);
     setAmount("");
@@ -332,6 +348,19 @@ export function DashboardClient({
     }
     setSubmitting(true);
     setError(null);
+    // 収入の達成判定用に、登録前のその月の収入合計を取っておく
+    let prevIncomeTotal: number | null = null;
+    if (type === "income" && !editingId) {
+      try {
+        const sres = await fetch(`/api/summary?month=${date.slice(0, 7)}`);
+        if (sres.ok) {
+          const sj = (await sres.json()) as Summary;
+          prevIncomeTotal = sj.totalIncome;
+        }
+      } catch {
+        // 取れなければ達成判定をしないだけ
+      }
+    }
     try {
       const body = {
         type,
@@ -356,6 +385,20 @@ export function DashboardClient({
       playSound(type);
       setBurstKind(type);
       setBurstId((n) => n + 1);
+      // 月の収入が節目の金額を超えたら達成演出
+      if (type === "income" && prevIncomeTotal !== null) {
+        const newTotal = prevIncomeTotal + amountNum;
+        const crossed = INCOME_MILESTONES.filter(
+          (t) => prevIncomeTotal < t && newTotal >= t,
+        );
+        if (crossed.length > 0) {
+          setCelebration({
+            amount: crossed[crossed.length - 1],
+            id: Date.now(),
+          });
+          playFanfare();
+        }
+      }
       if (body.memo) rememberMemo(body.memo, type, category);
       // 登録した取引の月へ表示を合わせる
       setMonth(date.slice(0, 7));
@@ -1100,6 +1143,42 @@ export function DashboardClient({
           )}
         </section>
       </main>
+
+      {/* 達成演出オーバーレイ */}
+      {celebration && (
+        <div
+          key={celebration.id}
+          className="fixed inset-0 z-50 flex items-center justify-center"
+          onClick={() => setCelebration(null)}
+          role="presentation"
+        >
+          <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+            {Array.from({ length: 28 }).map((_, i) => (
+              <span
+                key={i}
+                className="confetti-piece"
+                style={
+                  {
+                    left: `${(i * 3.6) % 100}%`,
+                    background: ["#f5c542", "#ef4444", "#3b82f6", "#10b981", "#a855f7"][i % 5],
+                    "--rot": `${(i % 2 === 0 ? 1 : -1) * (240 + (i % 5) * 60)}deg`,
+                    animationDelay: `${(i % 7) * 0.12}s`,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+          </div>
+          <div className="pop relative mx-4 rounded-3xl bg-white px-8 py-7 text-center shadow-2xl">
+            <p className="text-3xl font-bold tracking-tight">
+              {yen(celebration.amount)}達成！
+            </p>
+            <p className="mt-2 text-lg">おめでとう🎉</p>
+            <p className="mt-1 text-sm text-neutral-500">
+              今月の収入が {yen(celebration.amount)} を超えました
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* モバイル用ボトムナビ */}
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-neutral-200 bg-white/95 backdrop-blur sm:hidden">

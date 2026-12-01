@@ -5,14 +5,37 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { signIn, signUp } from "@/lib/auth-client";
+import type { SocialProviderId } from "@/lib/social";
 
-export function AuthForm({ mode }: { mode: "login" | "signup" }) {
+const SOCIAL_LABELS: Record<SocialProviderId, string> = {
+  google: "Google",
+  line: "LINE",
+  twitter: "X",
+  apple: "Apple",
+};
+
+export function AuthForm({
+  mode,
+  socialProviders = [],
+}: {
+  mode: "login" | "signup";
+  socialProviders?: SocialProviderId[];
+}) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  async function handleSocial(provider: SocialProviderId) {
+    setError(null);
+    try {
+      await signIn.social({ provider, callbackURL: "/dashboard" });
+    } catch {
+      setError("外部ログインの開始に失敗しました。もう一度お試しください。");
+    }
+  }
 
   const isSignup = mode === "signup";
 
@@ -107,6 +130,29 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           {submitting ? "処理中…" : isSignup ? "登録する" : "ログイン"}
         </button>
       </form>
+
+      {socialProviders.length > 0 && (
+        <div className="mt-6">
+          <div className="flex items-center gap-3 text-xs text-neutral-400">
+            <span className="h-px flex-1 bg-neutral-200" />
+            または
+            <span className="h-px flex-1 bg-neutral-200" />
+          </div>
+          <div className="mt-4 space-y-2.5">
+            {socialProviders.map((provider) => (
+              <button
+                key={provider}
+                type="button"
+                onClick={() => void handleSocial(provider)}
+                className="w-full rounded-full border border-neutral-300 bg-white py-2.5 text-sm font-medium text-neutral-800 hover:bg-neutral-100"
+              >
+                {SOCIAL_LABELS[provider]}
+                {isSignup ? "で登録" : "でログイン"}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <p className="mt-6 text-center text-sm text-neutral-500">
         {isSignup ? (
