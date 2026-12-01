@@ -350,11 +350,40 @@ function BgDecor({ theme }: { theme: string }) {
         opacity: 0.55 + rand(i, 6) * 0.4,
       } as React.CSSProperties,
     }));
+        const gulls = Array.from({ length: 3 }, (_, i) => ({
+          key: i,
+          style: {
+            top: `${5 + rand(i, 7) * 15}%`,
+            width: 30 + rand(i, 8) * 16,
+            animationDuration: `${38 + rand(i, 9) * 24}s`,
+            animationDelay: `${-rand(i, 10) * 55}s`,
+          } as React.CSSProperties,
+        }));
     return (
       <div className="bg-decor" aria-hidden="true">
         {clouds.map((c) => (
           <span key={c.key} className="cloud" style={c.style} />
         ))}
+        {gulls.map((g) => (
+        <span key={g.key} className="gull" style={g.style}>
+          <svg
+            viewBox="0 0 48 24"
+            width="100%"
+            height="100%"
+            fill="none"
+            stroke="#ffffff"
+            strokeWidth="3.2"
+            strokeLinecap="round"
+        >
+          <g className="wing wing-l">
+            <path d="M24 17 Q14 3 2 9" />
+          </g>
+            <g className="wing wing-r">
+              <path d="M24 17 Q34 3 46 9" />
+          </g>
+          </svg>
+        </span>
+    )))}
         <span className="sun-rays" />
         <span className="sun" />
         <svg
@@ -630,18 +659,23 @@ function BurstFx({
   if (theme === "summer") {
     return (
       <div className="burst-layer" aria-hidden="true">
-        {Array.from({ length: 8 }, (_, i) => (
-          <span
-            key={i}
-            className="burst-dot"
-            style={at({
-              background: "#38bdf8",
-              animationDelay: `${rand(i, 3) * 0.1}s`,
-              "--dx": `${(rand(i, 4) - 0.5) * 150}px`,
-              "--dy": `${(rand(i, 5) - 0.6) * 140}px`,
-            } as React.CSSProperties)}
-          />
-        ))}
+        {Array.from({ length: 14 }, (_, i) => {
+          const size = 5 + rand(i, 1) * 6;
+          return (
+            <span
+              key={i}
+              className="burst-splash"
+              style={at({
+                width: size,
+                height: size * 1.25,
+                animationDelay: `${rand(i, 3) * 0.08}s`,
+                "--dx": `${(rand(i, 4) - 0.5) * 190}px`,
+                "--up": `${-(46 + rand(i, 5) * 78)}px`,
+                "--fall": `${60 + rand(i, 6) * 80}px`,
+              } as React.CSSProperties)}
+            />
+          );
+        })}
       </div>
     );
   }
