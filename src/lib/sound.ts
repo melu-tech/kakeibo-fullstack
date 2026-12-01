@@ -64,3 +64,31 @@ export function playSound(kind: SoundKind) {
     // 再生できない環境では何もしない
   }
 }
+
+// 達成時のファンファーレ（WebAudioで合成する短いアルペジオ）
+let audioCtx: AudioContext | null = null;
+
+export function playFanfare() {
+  if (!config.enabled) return;
+  try {
+    audioCtx ??= new AudioContext();
+    const ctx = audioCtx;
+    if (ctx.state === "suspended") void ctx.resume();
+    const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.value = freq;
+      const start = ctx.currentTime + i * 0.11;
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(0.25 * config.volume, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.5);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.55);
+    });
+  } catch {
+    // 鳴らせない環境では何もしない
+  }
+}

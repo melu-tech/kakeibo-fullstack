@@ -3,6 +3,12 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 
 import { db } from "@/db";
 import { account, session, user, verification } from "@/db/schema";
+import { getSocialCredentials } from "@/lib/social";
+
+const google = getSocialCredentials("google");
+const line = getSocialCredentials("line");
+const twitter = getSocialCredentials("twitter");
+const apple = getSocialCredentials("apple");
 
 /**
  * Better Auth（メールアドレス + パスワード認証）
@@ -16,6 +22,13 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
+  },
+  // ソーシャルログイン：環境変数に鍵がそろっているものだけ有効になる
+  socialProviders: {
+    ...(google ? { google } : {}),
+    ...(line ? { line } : {}),
+    ...(twitter ? { twitter } : {}),
+    ...(apple ? { apple } : {}),
   },
   // 一度ログインしたら次回から自動でログインできるように、
   // セッションを30日間保持し、使うたびに延長する（ローリング更新）
