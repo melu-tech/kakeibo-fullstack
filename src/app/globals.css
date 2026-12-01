@@ -835,3 +835,109 @@ main .bg-white {
 [data-theme="yoru"] .fill-neutral-500 {
   fill: #9ca3af;
 }
+/* 夏：太陽と海の波 */
+.sun {
+  position: absolute;
+  top: 4%;
+  right: 6%;
+  width: 92px;
+  height: 92px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fff8c9 0%, #ffe066 55%, #ffd43b 100%);
+  box-shadow:
+    0 0 44px 18px rgba(255, 212, 59, 0.45),
+    0 0 110px 60px rgba(255, 224, 102, 0.22);
+  animation: sun-pulse 6s ease-in-out infinite alternate;
+}
+
+@keyframes sun-pulse {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.05);
+  }
+}
+
+.sea {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 190px;
+}
+
+.wave-a {
+  animation: wave-slide 8s ease-in-out infinite alternate;
+}
+
+.wave-b {
+  animation: wave-slide 12s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes wave-slide {
+  from {
+    transform: translateX(-16px);
+  }
+  to {
+    transform: translateX(16px);
+  }
+}
+
+/* 秋：紅葉が舞う＋お寺 */
+.leaf {
+  position: absolute;
+  top: -4%;
+  opacity: 0;
+  animation: petal-fall linear infinite;
+}
+
+.temple {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 210px;
+}
+
+/* 冬：雪＋白川郷みたいな景色 */
+.snow {
+  position: absolute;
+  top: -3%;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 0 6px 2px rgba(255, 255, 255, 0.8);
+  opacity: 0;
+  animation: snow-fall linear infinite;
+}
+
+@keyframes snow-fall {
+  0% {
+    transform: translate3d(0, -3vh, 0);
+    opacity: 0;
+  }
+  8% {
+    opacity: var(--so, 0.9);
+  }
+  50% {
+    transform: translate3d(1.4vw, 52vh, 0);
+  }
+  96% {
+    opacity: var(--so, 0.9);
+  }
+  100% {
+    transform: translate3d(-1vw, 105vh, 0);
+    opacity: 0;
+  }
+}
+
+.winter-scene {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 210px;
+}
