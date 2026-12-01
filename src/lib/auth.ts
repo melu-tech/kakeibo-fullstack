@@ -17,6 +17,12 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
+  // 一度ログインしたら次回から自動でログインできるように、
+  // セッションを30日間保持し、使うたびに延長する（ローリング更新）
+  session: {
+    expiresIn: 60 * 60 * 24 * 30, // 30日
+    updateAge: 60 * 60 * 24, // 1日ごとに期限を延長
+  },
   // 本番では必ず環境変数で設定する（.env.example 参照）。
   // ローカル開発では .env.local の値が使われ、BETTER_AUTH_URL が
   // 未設定の場合は localhost にフォールバックする。
