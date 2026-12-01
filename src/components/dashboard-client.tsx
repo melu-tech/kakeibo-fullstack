@@ -130,8 +130,16 @@ function SakuraTrees() {
   );
 }
 
-// 秋のお寺（五重塔）＋紅葉の木
+// 秋のお寺（五重塔）＋永観堂みたいな紅葉の庭
 function TempleScene() {
+  const cx = 200;
+  const tiers = [
+    { w: 96, y: 46 },
+    { w: 118, y: 78 },
+    { w: 140, y: 110 },
+    { w: 162, y: 142 },
+    { w: 184, y: 174 },
+  ];
   return (
     <svg
       className="temple"
@@ -141,27 +149,51 @@ function TempleScene() {
     >
       <rect x="0" y="224" width="1440" height="16" fill="#eab676" opacity="0.55" />
       <g>
-        <rect x="197" y="18" width="3" height="26" fill="#5d4037" />
-        <circle cx="198.5" cy="24" r="4.5" fill="none" stroke="#5d4037" strokeWidth="2" />
-        <circle cx="198.5" cy="34" r="3.8" fill="none" stroke="#5d4037" strokeWidth="2" />
-        <circle cx="198.5" cy="43" r="3" fill="none" stroke="#5d4037" strokeWidth="2" />
-        <path d="M128,84 Q200,58 272,84 L258,96 L142,96 Z" fill="#9c3d2a" />
-        <rect x="168" y="96" width="64" height="20" fill="#7c4a2d" />
-        <path d="M118,132 Q200,104 282,132 L266,145 L134,145 Z" fill="#9c3d2a" />
-        <rect x="160" y="145" width="80" height="22" fill="#7c4a2d" />
-        <path d="M106,182 Q200,152 294,182 L276,196 L124,196 Z" fill="#9c3d2a" />
-        <rect x="150" y="196" width="100" height="28" fill="#7c4a2d" />
-        <rect x="104" y="224" width="192" height="8" fill="#6d4c41" />
+        <circle cx="1152" cy="96" r="52" fill="#c93a22" />
+        <circle cx="1108" cy="122" r="38" fill="#e2725b" />
+        <circle cx="1196" cy="124" r="40" fill="#d94f30" />
+        <circle cx="1136" cy="70" r="34" fill="#e8833a" />
+        <circle cx="1176" cy="72" r="32" fill="#d94f30" opacity="0.95" />
+        <path d="M1152,238 C1148,200 1150,168 1156,132" stroke="#6d4c41" strokeWidth="11" fill="none" strokeLinecap="round" />
+        <path d="M1154,178 C1136,162 1126,148 1118,128" stroke="#6d4c41" strokeWidth="6" fill="none" strokeLinecap="round" />
+        <path d="M1155,166 C1168,150 1176,138 1180,118" stroke="#6d4c41" strokeWidth="6" fill="none" strokeLinecap="round" />
       </g>
       <g>
-        <path d="M1180,232 C1176,200 1178,176 1183,148" stroke="#6d4c41" strokeWidth="10" fill="none" strokeLinecap="round" />
-        <path d="M1182,182 C1164,168 1154,156 1146,138" stroke="#6d4c41" strokeWidth="6" fill="none" strokeLinecap="round" />
-        <path d="M1183,172 C1196,158 1204,146 1208,128" stroke="#6d4c41" strokeWidth="6" fill="none" strokeLinecap="round" />
-        <circle cx="1180" cy="106" r="44" fill="#d94f30" />
-        <circle cx="1142" cy="126" r="31" fill="#e2725b" />
-        <circle cx="1218" cy="128" r="33" fill="#eda33c" />
-        <circle cx="1164" cy="84" r="27" fill="#e8833a" />
-        <circle cx="1200" cy="86" r="26" fill="#d94f30" opacity="0.92" />
+        <circle cx="330" cy="150" r="30" fill="#d94f30" opacity="0.9" />
+        <circle cx="306" cy="168" r="22" fill="#eda33c" opacity="0.9" />
+        <circle cx="352" cy="170" r="20" fill="#e2725b" opacity="0.9" />
+      </g>
+      <g>
+        <rect x={cx - 2} y="6" width="4" height="26" fill="#5d4037" />
+        <circle cx={cx} cy="12" r="5" fill="none" stroke="#5d4037" strokeWidth="2" />
+        <circle cx={cx} cy="21" r="4.2" fill="none" stroke="#5d4037" strokeWidth="2" />
+        <circle cx={cx} cy="29" r="3.4" fill="none" stroke="#5d4037" strokeWidth="2" />
+        {tiers.map((t, i) => (
+          <g key={i}>
+            <path
+              d={`M${cx - t.w / 2},${t.y + 12} Q${cx},${t.y - 6} ${cx + t.w / 2},${t.y + 12} L${cx + t.w / 2 - 12},${t.y + 20} L${cx - t.w / 2 + 12},${t.y + 20} Z`}
+              fill="#9c3d2a"
+            />
+            {i < tiers.length - 1 && (
+              <rect
+                x={cx - (t.w * 0.52) / 2}
+                y={t.y + 20}
+                width={t.w * 0.52}
+                height={tiers[i + 1].y - t.y - 8}
+                fill="#7c4a2d"
+              />
+            )}
+          </g>
+        ))}
+        <rect x={cx - 46} y="194" width="92" height="22" fill="#7c4a2d" />
+        <rect x={cx - 100} y="216" width="200" height="8" fill="#6d4c41" />
+      </g>
+      <g>
+        <path d="M1240,232 C1237,206 1238,186 1243,162" stroke="#6d4c41" strokeWidth="8" fill="none" strokeLinecap="round" />
+        <circle cx="1240" cy="138" r="34" fill="#d94f30" />
+        <circle cx="1214" cy="156" r="24" fill="#eda33c" />
+        <circle cx="1266" cy="158" r="25" fill="#c93a22" />
+        <circle cx="1252" cy="116" r="22" fill="#e2725b" />
       </g>
     </svg>
   );
@@ -185,26 +217,38 @@ function WinterScene() {
         <path d="M214,140 C208,132 206,124 207,114" stroke="#7d8ea3" strokeWidth="4" fill="none" strokeLinecap="round" />
       </g>
       <g>
-        <rect x="545" y="140" width="150" height="72" fill="#6d5b49" />
-        <path d="M528,146 L620,52 L712,146 L688,146 L620,80 L552,146 Z" fill="#ffffff" stroke="#c9d9ea" strokeWidth="2" />
-        <path d="M552,146 L620,80 L688,146 L664,146 L620,102 L576,146 Z" fill="#e8f1fa" />
+                <path d="M610,46 L632,24" stroke="#6d5b49" strokeWidth="5" strokeLinecap="round" />
+        <path d="M630,46 L608,24" stroke="#6d5b49" strokeWidth="5" strokeLinecap="round" />
+        <rect x="545" y="148" width="150" height="64" fill="#6d5b49" />
+        <path d="M524,148 L620,36 L716,148 L690,148 L620,66 L550,148 Z" fill="#ffffff" stroke="#c9d9ea" strokeWidth="2" />
+        <path d="M550,148 L620,66 L690,148 L668,148 L620,94 L572,148 Z" fill="#e8f1fa" />
         <rect x="606" y="168" width="28" height="44" fill="#4e3f30" />
         <rect x="560" y="158" width="24" height="24" fill="#ffd66e" />
         <rect x="656" y="158" width="24" height="24" fill="#ffd66e" opacity="0.85" />
       </g>
       <g>
-        <path d="M1032,166 L1006,150" stroke="#7a5c44" strokeWidth="4" strokeLinecap="round" />
-        <path d="M1068,166 L1092,152" stroke="#7a5c44" strokeWidth="4" strokeLinecap="round" />
+        <rect x="872" y="168" width="96" height="44" fill="#77644e" />
+        <path d="M860,170 L920,104 L980,170 L962,170 L920,122 L878,170 Z" fill="#ffffff" stroke="#c9d9ea" strokeWidth="2" />
+        <rect x="906" y="182" width="26" height="30" fill="#4e3f30" />
+        <rect x="880" y="178" width="16" height="16" fill="#ffd66e" opacity="0.9" />
+      </g>
+      <g>
+        <path d="M1027,192 L1001,171" stroke="#7a5c44" strokeWidth="4" strokeLinecap="round" />
+        <path d="M1013,181 L1005,167" stroke="#7a5c44" strokeWidth="3.5" strokeLinecap="round" />
+        <path d="M1073,192 L1099,171" stroke="#7a5c44" strokeWidth="4" strokeLinecap="round" />
+        <path d="M1087,181 L1095,167" stroke="#7a5c44" strokeWidth="3.5" strokeLinecap="round" />
         <circle cx="1050" cy="200" r="27" fill="#ffffff" stroke="#d7e5f2" strokeWidth="2" />
         <circle cx="1050" cy="158" r="19" fill="#ffffff" stroke="#d7e5f2" strokeWidth="2" />
         <rect x="1032" y="170" width="36" height="9" rx="4.5" fill="#e05252" />
         <rect x="1060" y="176" width="9" height="18" fill="#e05252" />
         <circle cx="1043" cy="154" r="2.2" fill="#33475b" />
         <circle cx="1057" cy="154" r="2.2" fill="#33475b" />
-        <path d="M1069,159 L1085,162 L1069,165 Z" fill="#f59e0b" />
+        <ellipse cx="1050" cy="161" rx="4" ry="3" fill="#f59e0b" />
+        <path d="M1042,166 Q1050,171.5 1058,166" stroke="#33475b" strokeWidth="1.8" fill="none" strokeLinecap="round" />
         <circle cx="1050" cy="192" r="2.4" fill="#33475b" />
         <circle cx="1050" cy="206" r="2.4" fill="#33475b" />
       </g>
+
       <g>
         <path d="M1300,120 L1332,176 L1268,176 Z" fill="#5f7d6a" />
         <path d="M1300,120 L1318,152 L1282,152 Z" fill="#ffffff" />
@@ -267,32 +311,58 @@ function BgDecor({ theme }: { theme: string }) {
   if (theme === "summer") {
     return (
       <div className="bg-decor" aria-hidden="true">
+                <span className="sun-rays" />
         <span className="sun" />
         <svg
           className="sea"
           viewBox="0 0 1440 240"
           preserveAspectRatio="xMidYMax slice"
         >
-          <rect x="0" y="176" width="1440" height="64" fill="#2ea3dd" />
+          <rect x="0" y="118" width="1440" height="122" fill="#2ea3dd" />
           <g className="wave-a">
             <path
-              d="M-40,182 Q60,164 160,182 T360,182 T560,182 T760,182 T960,182 T1160,182 T1360,182 T1560,182 V240 H-40 Z"
+              d="M-40,140 Q60,124 160,140 T360,140 T560,140 T760,140 T960,140 T1160,140 T1360,140 T1560,140 V240 H-40 Z"
               fill="#57bde9"
               opacity="0.85"
             />
           </g>
           <g className="wave-b">
             <path
-              d="M-40,202 Q60,186 160,202 T360,202 T560,202 T760,202 T960,202 T1160,202 T1360,202 T1560,202 V240 H-40 Z"
+              d="M-40,168 Q60,154 160,168 T360,168 T560,168 T760,168 T960,168 T1160,168 T1360,168 T1560,168 V240 H-40 Z"
               fill="#8fd4f5"
               opacity="0.9"
             />
           </g>
           <path
-            d="M0,222 Q120,214 260,222 T560,222 T860,222 T1160,222 T1440,222 V240 H0 Z"
-            fill="#cdeffb"
+            d="M0,198 Q240,184 520,194 T1040,192 T1440,196 V240 H0 Z"
+            fill="#f7dfa0"
+          />
+          <path
+            d="M0,198 Q240,184 520,194 T1040,192 T1440,196"
+            fill="none"
+            stroke="#ffffff"
+            strokeWidth="3.5"
+            opacity="0.85"
+          />
+          <path
+            d="M0,216 Q300,206 640,214 T1440,212 V240 H0 Z"
+            fill="#f3d489"
             opacity="0.8"
           />
+          <g transform="translate(1150,168) rotate(-8)">
+            <line x1="0" y1="0" x2="0" y2="52" stroke="#8a6d4b" strokeWidth="4" strokeLinecap="round" />
+            <path d="M-58,2 A58,36 0 0 1 58,2 Z" fill="#ef6461" />
+            <path d="M-58,2 A58,36 0 0 1 -19,-24 L-19,2 Z" fill="#ffffff" opacity="0.9" />
+            <path d="M19,-24 A58,36 0 0 1 58,2 L19,2 Z" fill="#ffffff" opacity="0.9" />
+            <path d="M-19,-24 A58,36 0 0 1 19,-24 L19,2 L-19,2 Z" fill="#ef6461" />
+          </g>
+          <g transform="translate(300,214)">
+            <circle r="13" fill="#ffffff" />
+            <path d="M-13,0 A13,13 0 0 1 13,0 L0,0 Z" fill="#ef6461" />
+            <path d="M0,-13 A13,13 0 0 1 0,13 L0,0 Z" fill="#ffd43b" opacity="0.9" />
+            <path d="M-13,0 A13,13 0 0 0 0,13 L0,0 Z" fill="#4dabf7" opacity="0.9" />
+            <circle r="3.2" fill="#ffffff" />
+          </g>
         </svg>
       </div>
     );
@@ -332,7 +402,7 @@ function BgDecor({ theme }: { theme: string }) {
   }
   if (theme === "winter") {
     const snows = Array.from({ length: 36 }, (_, i) => {
-      const size = 3 + rand(i, 2) * 5;
+      const size = 4 + rand(i, 2) * 5.5;
       return {
         key: i,
         style: {
@@ -354,37 +424,21 @@ function BgDecor({ theme }: { theme: string }) {
       </div>
     );
   }
-  const items =
-    theme === "mint"
-        ? Array.from({ length: 12 }, (_, i) => {
-            const size = 10 + rand(i, 2) * 26;
-            return {
-              key: i,
-              className: "bubble",
-              style: {
-                left: `${rand(i, 1) * 100}%`,
-                width: size,
-                height: size,
-                animationDuration: `${11 + rand(i, 4) * 9}s`,
-                animationDelay: `${-rand(i, 5) * 18}s`,
-              } as React.CSSProperties,
-            };
-          })
-        : Array.from({ length: 42 }, (_, i) => {
-            const size = 1.5 + rand(i, 2) * 2;
-            return {
-              key: i,
-              className: "star",
-              style: {
-                left: `${rand(i, 1) * 100}%`,
-                top: `${rand(i, 6) * 100}%`,
-                width: size,
-                height: size,
-                animationDuration: `${1.6 + rand(i, 4) * 2.6}s`,
-                animationDelay: `${-rand(i, 5) * 4}s`,
-              } as React.CSSProperties,
-            };
-          });
+  const items = Array.from({ length: 42 }, (_, i) => {
+    const size = 1.5 + rand(i, 2) * 2;
+    return {
+      key: i,
+      className: "star",
+      style: {
+        left: `${rand(i, 1) * 100}%`,
+        top: `${rand(i, 6) * 100}%`,
+        width: size,
+        height: size,
+        animationDuration: `${1.6 + rand(i, 4) * 2.6}s`,
+        animationDelay: `${-rand(i, 5) * 4}s`,
+      } as React.CSSProperties,
+    };
+  });
   return (
     <div className="bg-decor" aria-hidden="true">
       {items.map((p) => (
@@ -521,28 +575,6 @@ function BurstFx({
             } as React.CSSProperties)}
           />
         ))}
-      </div>
-    );
-  }
-  if (theme === "mint") {
-    return (
-      <div className="burst-layer" aria-hidden="true">
-        {Array.from({ length: 7 }, (_, i) => {
-          const size = 8 + rand(i, 1) * 16;
-          return (
-            <span
-              key={i}
-              className="burst-bubble"
-              style={at({
-                width: size,
-                height: size,
-                animationDelay: `${rand(i, 3) * 0.15}s`,
-                "--dx": `${(rand(i, 4) - 0.5) * 120}px`,
-                "--dy": `${-(60 + rand(i, 5) * 110)}px`,
-              } as React.CSSProperties)}
-            />
-          );
-        })}
       </div>
     );
   }
