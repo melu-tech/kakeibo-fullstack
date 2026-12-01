@@ -45,7 +45,18 @@ export const auth = betterAuth({
   socialProviders: {
     ...(google ? { google } : {}),
     ...(line ? { line } : {}),
-    ...(twitter ? { twitter } : {}),
+    // Xは users.email スコープを要求すると認可エラーになる
+    // （メール取得にはX側の追加設定が必要）ため、メールなしの
+    // スコープに絞る。メールはプレースホルダーが使われる。
+    ...(twitter
+      ? {
+          twitter: {
+            ...twitter,
+            disableDefaultScope: true,
+            scope: ["users.read", "tweet.read", "offline.access"],
+          },
+        }
+      : {}),
     ...(apple ? { apple } : {}),
   },
   // 一度ログインしたら次回から自動でログインできるように、
