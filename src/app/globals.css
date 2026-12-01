@@ -91,3 +91,123 @@ a {
     transform: none;
   }
 }
+
+/* エラー時のフォームの揺れ */
+@keyframes shake {
+  10%,
+  90% {
+    transform: translateX(-1px);
+  }
+  20%,
+  80% {
+    transform: translateX(2px);
+  }
+  30%,
+  50%,
+  70% {
+    transform: translateX(-4px);
+  }
+  40%,
+  60% {
+    transform: translateX(4px);
+  }
+}
+
+.shake {
+  animation: shake 0.45s ease both;
+}
+
+/* エラー時にコインが飛び散るエフェクト */
+@keyframes coin-scatter {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) rotate(300deg);
+    opacity: 0;
+  }
+}
+
+.coin-scatter {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #ffe98a, #f5c542 55%, #d99a16);
+  border: 2px solid #b97e0c;
+  pointer-events: none;
+  animation: coin-scatter 0.7s ease-out forwards;
+}
+
+/* 登録成功時にサマリーが軽く弾む */
+@keyframes pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.02);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.pop {
+  animation: pop 0.35s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shake,
+  .pop {
+    animation: none;
+  }
+  .coin-scatter {
+    display: none;
+  }
+}
+
+/* 背景テーマ「よる」のときのダーク配色上書き */
+[data-theme="yoru"] .bg-white {
+  background-color: #1f2937;
+}
+[data-theme="yoru"] .text-neutral-900 {
+  color: #f9fafb;
+}
+[data-theme="yoru"] .text-neutral-700 {
+  color: #e5e7eb;
+}
+[data-theme="yoru"] .text-neutral-600 {
+  color: #d1d5db;
+}
+[data-theme="yoru"] .text-neutral-500 {
+  color: #9ca3af;
+}
+[data-theme="yoru"] .text-neutral-400 {
+  color: #6b7280;
+}
+[data-theme="yoru"] .border-neutral-300 {
+  border-color: #4b5563;
+}
+[data-theme="yoru"] .divide-neutral-100 > * + * {
+  border-color: #374151;
+}
+[data-theme="yoru"] .bg-red-50 {
+  background-color: rgba(239, 68, 68, 0.15);
+}
+[data-theme="yoru"] .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.15);
+}
+[data-theme="yoru"] input,
+[data-theme="yoru"] select {
+  background-color: #1f2937;
+  color: #f9fafb;
+}
+[data-theme="yoru"] .fill-neutral-900 {
+  fill: #f9fafb;
+}
+[data-theme="yoru"] .fill-neutral-500 {
+  fill: #9ca3af;
+}
