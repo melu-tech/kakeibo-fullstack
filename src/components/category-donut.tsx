@@ -19,12 +19,18 @@ const COLORS = [
 
 type Slice = { category: string; total: number };
 
-export function CategoryDonut({ data }: { data: Slice[] }) {
+export function CategoryDonut({
+  data,
+  label = "支出合計",
+  emptyText = "この月の支出はまだありません",
+}: {
+  data: Slice[];
+  label?: string;
+  emptyText?: string;
+}) {
   const total = data.reduce((sum, d) => sum + d.total, 0);
   if (total === 0) {
-    return (
-      <p className="text-sm text-neutral-400">この月の支出はまだありません</p>
-    );
+    return <p className="text-sm text-neutral-400">{emptyText}</p>;
   }
 
   const R = 60;
@@ -70,7 +76,7 @@ export function CategoryDonut({ data }: { data: Slice[] }) {
           className="fill-neutral-500"
           fontSize="11"
         >
-          支出合計
+          {label}
         </text>
         <text
           x="80"

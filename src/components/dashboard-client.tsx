@@ -1,11 +1,26 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { CategoryDonut } from "@/components/category-donut";
 import { signOut } from "@/lib/auth-client";
-import { playSound, unlockSounds } from "@/lib/sound";
+import {
+  BG_LABELS,
+  BG_STYLES,
+  FONT_LABELS,
+  FONT_STACKS,
+  loadSettings,
+  saveSettings,
+} from "@/lib/settings";
+import type { AppSettings, BgTheme, FontFamilyKey } from "@/lib/settings";
+import { playSound, setSoundConfig, unlockSounds } from "@/lib/sound";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/validation";
 
 type Tx = {
@@ -26,9 +41,26 @@ type Summary = {
   byCategory: { category: string; type: "income" | "expense"; total: number }[];
 };
 
+type MemoEntry = {
+  name: string;
+  type: "income" | "expense";
+  category: string;
+  count: number;
+  lastUsed: number;
+};
+
+const MEMO_KEY = "kakeibo-fullstack-memo-history-v1";
+const GREET_KEY = "kakeibo-fullstack-greeted-month";
+
 function currentMonth() {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function shiftMonth(month: string, delta: number) {
+  const [y, m] = month.split("-").map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
 function today() {
@@ -39,6 +71,45 @@ function today() {
 }
 
 const yen = (n: number) => `¥${n.toLocaleString()}`;
+
+function loadMemoHistory(): MemoEntry[] {
+  try {
+    const raw = window.localStorage.getItem(MEMO_KEY);
+    return raw ? (JSON.parse(raw) as MemoEntry[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+// 金額のカウントアップ表示
+function AnimatedMoney({ value }: { value: number | null }) {
+  const [display, setDisplay] = useState(0);
+  const prevRef = useRef(0);
+
+  useEffect(() => {
+    if (value === null) return;
+    const from = prevRef.current;
+    const to = value;
+    prevRef.current = value;
+    if (from === to) {
+      setDisplay(to);
+      return;
+    }
+    let raf = 0;
+    const start = performance.now();
+    const tick = (t: number) => {
+      const p = Math.min((t - start) / 600, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setDisplay(Math.round(from + (to - from) * eased));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+
+  if (value === null) return <>—</>;
+  return <>{yen(display)}</>;
+}
 
 export function DashboardClient({
   userName,
@@ -53,6 +124,7 @@ export function DashboardClient({
   const [summary, setSummary] = useState<Summary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   // 追加・編集フォーム
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -62,7 +134,21 @@ export function DashboardClient({
   const [date, setDate] = useState(today);
   const [memo, setMemo] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const amountRef = useRef<HTMLInputElement>(null);
+
+  // 演出
   const [burstId, setBurstId] = useState(0);
+  const [errorFxId, setErrorFxId] = useState(0);
+
+  // 設定
+  const [settings, setSettings] = useState<AppSettings | null>(null);
+  const [showSettings, setShowSettings] = useState(false);
+
+  // メモ履歴チップ・連続記録・月始めのまとめ
+  const [memoHistory, setMemoHistory] = useState<MemoEntry[]>([]);
+  const [streak, setStreak] = useState(0);
+  const [greeting, setGreeting] = useState<string | null>(null);
+  const importRef = useRef<HTMLInputElement>(null);
 
   const categories = useMemo(
     () => (type === "expense" ? EXPENSE_CATEGORIES : INCOME_CATEGORIES),
@@ -108,6 +194,126 @@ export function DashboardClient({
     };
   }, []);
 
+  // 設定・メモ履歴の読み込み（初回のみ）
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSettings(loadSettings());
+    setMemoHistory(loadMemoHistory());
+    amountRef.current?.focus();
+  }, []);
+
+  // 設定を画面と効果音へ反映し、保存する
+  useEffect(() => {
+    if (!settings) return;
+    setSoundConfig({
+      enabled: settings.soundEnabled,
+      volume: settings.volume,
+    });
+    document.documentElement.style.fontSize = `${settings.fontSize}px`;
+    document.body.style.fontFamily = FONT_STACKS[settings.fontFamily];
+    saveSettings(settings);
+  }, [settings]);
+
+  // 連続記録日数（今月表示のときだけ計算）
+  useEffect(() => {
+    if (month !== currentMonth()) return;
+    (async () => {
+      try {
+        const prev = shiftMonth(month, -1);
+        const [a, b] = await Promise.all([
+          fetch(`/api/transactions?month=${month}`),
+          fetch(`/api/transactions?month=${prev}`),
+        ]);
+        if (!a.ok || !b.ok) return;
+        const dates = new Set<string>();
+        for (const res of [a, b]) {
+          const json = await res.json();
+          for (const tx of json.transactions as Tx[]) dates.add(tx.date);
+        }
+        let count = 0;
+        const cursor = new Date();
+        if (!dates.has(today())) cursor.setDate(cursor.getDate() - 1);
+        for (;;) {
+          const key = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}-${String(cursor.getDate()).padStart(2, "0")}`;
+          if (!dates.has(key)) break;
+          count++;
+          cursor.setDate(cursor.getDate() - 1);
+        }
+        setStreak(count);
+      } catch {
+        // 連続日数が取れなくても本体には影響させない
+      }
+    })();
+  }, [month, transactions]);
+
+  // 月の初回アクセス時に先月のまとめをそっと出す
+  useEffect(() => {
+    const cm = currentMonth();
+    if (window.localStorage.getItem(GREET_KEY) === cm) return;
+    window.localStorage.setItem(GREET_KEY, cm);
+    (async () => {
+      try {
+        const prev = shiftMonth(cm, -1);
+        const res = await fetch(`/api/summary?month=${prev}`);
+        if (!res.ok) return;
+        const s = (await res.json()) as Summary;
+        if (s.count > 0) {
+          setGreeting(
+            `先月は収入 ${yen(s.totalIncome)}・支出 ${yen(s.totalExpense)}・収支 ${yen(s.balance)} でした。今月も無理なくいきましょう。`,
+          );
+        }
+      } catch {
+        // まとめが取れなくても本体には影響させない
+      }
+    })();
+  }, []);
+
+  function updateSettings(patch: Partial<AppSettings>) {
+    setSettings((s) => (s ? { ...s, ...patch } : s));
+  }
+
+  function triggerErrorFx() {
+    playSound("error");
+    setErrorFxId((n) => n + 1);
+    try {
+      navigator.vibrate?.(80);
+    } catch {
+      // 振動できない環境では何もしない
+    }
+  }
+
+  function rememberMemo(name: string, t: "income" | "expense", cat: string) {
+    setMemoHistory((hist) => {
+      const next = [...hist];
+      const idx = next.findIndex((h) => h.name === name);
+      if (idx >= 0) {
+        next[idx] = {
+          ...next[idx],
+          type: t,
+          category: cat,
+          count: next[idx].count + 1,
+          lastUsed: Date.now(),
+        };
+      } else {
+        next.push({ name, type: t, category: cat, count: 1, lastUsed: Date.now() });
+      }
+      try {
+        window.localStorage.setItem(MEMO_KEY, JSON.stringify(next));
+      } catch {
+        // 保存できなくても続行
+      }
+      return next;
+    });
+  }
+
+  const chips = useMemo(() => {
+    const hidden = new Set(settings?.hiddenNames ?? []);
+    return [...memoHistory]
+      .filter((h) => !hidden.has(h.name))
+      .sort((a, b) => b.count - a.count || b.lastUsed - a.lastUsed)
+      .slice(0, 8);
+  }, [memoHistory, settings]);
+
   function resetForm() {
     setEditingId(null);
     setAmount("");
@@ -119,7 +325,7 @@ export function DashboardClient({
     e.preventDefault();
     const amountNum = Number(amount);
     if (!Number.isInteger(amountNum) || amountNum <= 0) {
-      playSound("error");
+      triggerErrorFx();
       setError("金額は1円以上の整数で入力してください");
       return;
     }
@@ -148,15 +354,40 @@ export function DashboardClient({
       // 登録成功：効果音＋コインエフェクト
       playSound(type);
       setBurstId((n) => n + 1);
+      if (body.memo) rememberMemo(body.memo, type, category);
       // 登録した取引の月へ表示を合わせる
       setMonth(date.slice(0, 7));
       resetForm();
       await load();
     } catch (err) {
-      playSound("error");
+      triggerErrorFx();
       setError(err instanceof Error ? err.message : "保存に失敗しました");
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleDuplicate(tx: Tx) {
+    try {
+      const res = await fetch("/api/transactions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: tx.type,
+          amount: tx.amount,
+          category: tx.category,
+          memo: tx.memo,
+          date: today(),
+        }),
+      });
+      if (!res.ok) throw new Error("複製に失敗しました");
+      playSound(tx.type);
+      setBurstId((n) => n + 1);
+      setMonth(currentMonth());
+      await load();
+    } catch {
+      triggerErrorFx();
+      setError("複製に失敗しました");
     }
   }
 
@@ -186,251 +417,675 @@ export function DashboardClient({
     router.refresh();
   }
 
+  async function handleExport() {
+    try {
+      const all: Tx[] = [];
+      let m = "2023-01";
+      const end = currentMonth();
+      while (m <= end) {
+        const res = await fetch(`/api/transactions?month=${m}`);
+        if (res.ok) {
+          const json = await res.json();
+          all.push(...(json.transactions as Tx[]));
+        }
+        m = shiftMonth(m, 1);
+      }
+      const blob = new Blob([JSON.stringify(all, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "kakeibo-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      setNotice(`バックアップを書き出しました（${all.length}件）`);
+    } catch {
+      setError("書き出しに失敗しました");
+    }
+  }
+
+  async function handleImport(file: File) {
+    try {
+      const items = JSON.parse(await file.text()) as Partial<Tx>[];
+      if (!Array.isArray(items)) throw new Error("形式が違います");
+      let ok = 0;
+      for (const it of items) {
+        if (
+          (it.type !== "income" && it.type !== "expense") ||
+          typeof it.amount !== "number" ||
+          typeof it.category !== "string" ||
+          typeof it.date !== "string"
+        ) {
+          continue;
+        }
+        const res = await fetch("/api/transactions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: it.type,
+            amount: it.amount,
+            category: it.category,
+            memo: it.memo ?? null,
+            date: it.date,
+          }),
+        });
+        if (res.ok) ok++;
+      }
+      setNotice(`バックアップから ${ok} 件を読み込みました`);
+      await load();
+    } catch {
+      setError("読み込みに失敗しました。JSONファイルを確認してください");
+    }
+  }
+
   const expenseByCategory =
     summary?.byCategory
       .filter((c) => c.type === "expense")
+      .map((c) => ({ category: c.category, total: c.total })) ?? [];
+  const incomeByCategory =
+    summary?.byCategory
+      .filter((c) => c.type === "income")
       .map((c) => ({ category: c.category, total: c.total })) ?? [];
 
   const inputClass =
     "w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-900";
 
+  const bg = settings ? BG_STYLES[settings.bgTheme] : undefined;
+
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
-      <header className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">家計管理アプリ</h1>
-          <p className="mt-0.5 text-xs text-neutral-500">
-            {userName}（{userEmail}）
-          </p>
-        </div>
-        <button
-          onClick={handleSignOut}
-          className="rounded-full border border-neutral-300 bg-white px-4 py-1.5 text-sm text-neutral-700 hover:border-neutral-900 hover:bg-neutral-900 hover:text-white"
-        >
-          ログアウト
-        </button>
-      </header>
-
-      <div className="mt-6 flex items-center gap-3">
-        <label className="text-sm text-neutral-600">表示する月</label>
-        <input
-          type="month"
-          value={month}
-          onChange={(e) => setMonth(e.target.value)}
-          className="rounded-xl border border-neutral-300 bg-white px-3 py-1.5 text-sm"
-        />
-      </div>
-
-      {error && (
-        <p className="mt-4 rounded-xl bg-red-50 px-4 py-2 text-sm text-red-600">
-          {error}
-        </p>
-      )}
-
-      {/* サマリー */}
-      <section className="mt-6 grid grid-cols-3 gap-3">
-        <div className="rounded-3xl bg-white p-4 shadow-sm">
-          <p className="text-xs text-neutral-500">収入</p>
-          <p className="mt-1 text-lg font-semibold text-emerald-600">
-            {summary ? yen(summary.totalIncome) : "—"}
-          </p>
-        </div>
-        <div className="rounded-3xl bg-white p-4 shadow-sm">
-          <p className="text-xs text-neutral-500">支出</p>
-          <p className="mt-1 text-lg font-semibold text-red-500">
-            {summary ? yen(summary.totalExpense) : "—"}
-          </p>
-        </div>
-        <div className="rounded-3xl bg-white p-4 shadow-sm">
-          <p className="text-xs text-neutral-500">収支</p>
-          <p className="mt-1 text-lg font-semibold">
-            {summary ? yen(summary.balance) : "—"}
-          </p>
-        </div>
-      </section>
-
-      <section className="mt-4 rounded-3xl bg-white p-5 shadow-sm">
-        <h2 className="mb-4 text-sm font-medium text-neutral-700">
-          支出のカテゴリ内訳
-        </h2>
-        <CategoryDonut data={expenseByCategory} />
-      </section>
-
-      {/* 追加・編集フォーム */}
-      <section className="relative mt-4 rounded-3xl bg-white p-5 shadow-sm">
-        {burstId > 0 && (
-          <div
-            key={burstId}
-            className="pointer-events-none absolute inset-x-0 top-0 z-10 h-0"
-            aria-hidden="true"
-          >
-            {Array.from({ length: 12 }).map((_, i) => (
-              <span
-                key={i}
-                className="coin-particle"
-                style={{
-                  left: `${6 + i * 7.6}%`,
-                  animationDelay: `${(i % 5) * 0.05}s`,
-                }}
-              />
-            ))}
+    <div
+      data-theme={settings?.bgTheme ?? "standard"}
+      style={{ background: bg, minHeight: "100vh" }}
+    >
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-8 pb-24 sm:pb-8">
+        <header className="flex items-center justify-between">
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight">
+              家計管理アプリ
+            </h1>
+            <p className="mt-0.5 text-xs text-neutral-500">
+              {userName}（{userEmail}）
+            </p>
           </div>
-        )}
-        <h2 className="text-sm font-medium text-neutral-700">
-          {editingId ? "記録を編集" : "記録を追加"}
-        </h2>
-        <form
-          onSubmit={handleSubmit}
-          className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3"
-        >
-          <label className="block">
-            <span className="mb-1 block text-xs text-neutral-500">種別</span>
-            <select
-              className={inputClass}
-              value={type}
-              onChange={(e) => {
-                const next = e.target.value as "income" | "expense";
-                setType(next);
-                setCategory(
-                  next === "expense"
-                    ? EXPENSE_CATEGORIES[0]
-                    : INCOME_CATEGORIES[0],
-                );
-              }}
-            >
-              <option value="expense">支出</option>
-              <option value="income">収入</option>
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs text-neutral-500">金額（円）</span>
-            <input
-              className={inputClass}
-              type="number"
-              inputMode="numeric"
-              min={1}
-              step={1}
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              required
-              placeholder="1000"
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs text-neutral-500">カテゴリ</span>
-            <select
-              className={inputClass}
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
-              {categories.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs text-neutral-500">日付</span>
-            <input
-              className={inputClass}
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              required
-            />
-          </label>
-          <label className="col-span-2 block sm:col-span-2">
-            <span className="mb-1 block text-xs text-neutral-500">メモ（任意）</span>
-            <input
-              className={inputClass}
-              value={memo}
-              onChange={(e) => setMemo(e.target.value)}
-              maxLength={200}
-              placeholder="スーパーで買い物 など"
-            />
-          </label>
-          <div className="col-span-2 flex gap-2 sm:col-span-3">
+          <div className="flex gap-2">
             <button
-              type="submit"
-              disabled={submitting}
-              className="rounded-full bg-neutral-900 px-6 py-2 text-sm font-medium text-white hover:bg-neutral-600 disabled:opacity-50"
+              onClick={() => setShowSettings((v) => !v)}
+              className="rounded-full border border-neutral-300 bg-white px-4 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100"
             >
-              {submitting ? "保存中…" : editingId ? "更新する" : "追加する"}
+              設定
             </button>
-            {editingId && (
-              <button
-                type="button"
-                onClick={resetForm}
-                className="rounded-full border border-neutral-300 px-6 py-2 text-sm hover:bg-neutral-100"
-              >
-                キャンセル
-              </button>
-            )}
+            <button
+              onClick={handleSignOut}
+              className="rounded-full border border-neutral-300 bg-white px-4 py-1.5 text-sm text-neutral-700 hover:border-neutral-900 hover:bg-neutral-900 hover:text-white"
+            >
+              ログアウト
+            </button>
           </div>
-        </form>
-      </section>
+        </header>
 
-      {/* 一覧 */}
-      <section className="mt-4 rounded-3xl bg-white p-5 shadow-sm">
-        <h2 className="text-sm font-medium text-neutral-700">
-          {month} の記録（{transactions.length}件）
-        </h2>
-        {loading ? (
-          <p className="mt-4 text-sm text-neutral-400">読み込み中…</p>
-        ) : transactions.length === 0 ? (
-          <p className="mt-4 text-sm text-neutral-400">
-            この月の記録はまだありません
-          </p>
-        ) : (
-          <ul className="mt-3 divide-y divide-neutral-100">
-            {transactions.map((tx) => (
-              <li key={tx.id} className="flex items-center gap-3 py-3">
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-xs ${
-                    tx.type === "income"
-                      ? "bg-emerald-50 text-emerald-700"
-                      : "bg-red-50 text-red-600"
+        {showSettings && settings && (
+          <section className="mt-4 rounded-3xl bg-white p-5 shadow-sm">
+            <h2 className="text-sm font-medium text-neutral-700">設定</h2>
+
+            <div className="mt-4">
+              <p className="text-xs text-neutral-500">効果音</p>
+              <div className="mt-2 flex items-center gap-3">
+                <button
+                  onClick={() =>
+                    updateSettings({ soundEnabled: !settings.soundEnabled })
+                  }
+                  className={`rounded-full px-4 py-1.5 text-sm ${
+                    settings.soundEnabled
+                      ? "bg-neutral-900 text-white hover:bg-neutral-600"
+                      : "border border-neutral-300 hover:bg-neutral-100"
                   }`}
                 >
-                  {tx.type === "income" ? "収入" : "支出"}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">
-                    {tx.category}
-                    {tx.memo && (
-                      <span className="ml-2 font-normal text-neutral-500">
-                        {tx.memo}
-                      </span>
-                    )}
-                  </p>
-                  <p className="text-xs text-neutral-400">{tx.date}</p>
-                </div>
-                <span
-                  className={`text-sm font-semibold ${
-                    tx.type === "income" ? "text-emerald-600" : "text-neutral-900"
-                  }`}
-                >
-                  {tx.type === "income" ? "+" : "-"}
-                  {yen(tx.amount)}
-                </span>
+                  {settings.soundEnabled ? "オン" : "オフ"}
+                </button>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={Math.round(settings.volume * 100)}
+                  onChange={(e) =>
+                    updateSettings({ volume: Number(e.target.value) / 100 })
+                  }
+                  className="flex-1"
+                  aria-label="音量"
+                />
                 <button
-                  onClick={() => startEdit(tx)}
-                  className="text-xs text-neutral-500 underline hover:text-neutral-900"
+                  onClick={() => playSound("income")}
+                  className="rounded-full border border-neutral-300 px-4 py-1.5 text-sm hover:bg-neutral-100"
                 >
-                  編集
+                  試聴
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-5">
+              <p className="text-xs text-neutral-500">
+                文字サイズ（{settings.fontSize}px）
+              </p>
+              <input
+                type="range"
+                min={14}
+                max={20}
+                step={1}
+                value={settings.fontSize}
+                onChange={(e) =>
+                  updateSettings({ fontSize: Number(e.target.value) })
+                }
+                className="mt-2 w-full"
+                aria-label="文字サイズ"
+              />
+              <p className="mt-3 text-xs text-neutral-500">フォント</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {(Object.keys(FONT_LABELS) as FontFamilyKey[]).map((k) => (
+                  <button
+                    key={k}
+                    onClick={() => updateSettings({ fontFamily: k })}
+                    style={{ fontFamily: FONT_STACKS[k] }}
+                    className={`rounded-full px-4 py-1.5 text-sm ${
+                      settings.fontFamily === k
+                        ? "bg-neutral-900 text-white hover:bg-neutral-600"
+                        : "border border-neutral-300 hover:bg-neutral-100"
+                    }`}
+                  >
+                    {FONT_LABELS[k]}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-5">
+              <p className="text-xs text-neutral-500">背景デザイン</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {(Object.keys(BG_LABELS) as BgTheme[]).map((k) => (
+                  <button
+                    key={k}
+                    onClick={() => updateSettings({ bgTheme: k })}
+                    className={`rounded-full px-4 py-1.5 text-sm ${
+                      settings.bgTheme === k
+                        ? "bg-neutral-900 text-white hover:bg-neutral-600"
+                        : "border border-neutral-300 hover:bg-neutral-100"
+                    }`}
+                  >
+                    {BG_LABELS[k]}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-5">
+              <p className="text-xs text-neutral-500">メモ名の管理</p>
+              {settings.hiddenNames.length === 0 ? (
+                <p className="mt-1 text-sm text-neutral-400">
+                  非表示にしたメモ名はありません（チップの×で非表示にできます）
+                </p>
+              ) : (
+                <ul className="mt-2 space-y-1.5">
+                  {settings.hiddenNames.map((name) => (
+                    <li
+                      key={name}
+                      className="flex items-center justify-between text-sm"
+                    >
+                      <span>{name}</span>
+                      <button
+                        onClick={() =>
+                          updateSettings({
+                            hiddenNames: settings.hiddenNames.filter(
+                              (n) => n !== name,
+                            ),
+                          })
+                        }
+                        className="text-xs text-neutral-500 underline hover:text-neutral-900"
+                      >
+                        戻す
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="mt-5">
+              <p className="text-xs text-neutral-500">データのバックアップ</p>
+              <div className="mt-2 flex gap-2">
+                <button
+                  onClick={handleExport}
+                  className="rounded-full border border-neutral-300 px-4 py-1.5 text-sm hover:bg-neutral-100"
+                >
+                  JSONで書き出し
                 </button>
                 <button
-                  onClick={() => handleDelete(tx.id)}
-                  className="text-xs text-red-500 underline hover:text-red-700"
+                  onClick={() => importRef.current?.click()}
+                  className="rounded-full border border-neutral-300 px-4 py-1.5 text-sm hover:bg-neutral-100"
                 >
-                  削除
+                  JSONから読み込み
                 </button>
-              </li>
-            ))}
-          </ul>
+                <input
+                  ref={importRef}
+                  type="file"
+                  accept="application/json"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void handleImport(f);
+                    e.target.value = "";
+                  }}
+                />
+              </div>
+            </div>
+          </section>
         )}
-      </section>
-    </main>
+
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <label className="text-sm text-neutral-600">表示する月</label>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setMonth(shiftMonth(month, -1))}
+              className="rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-sm hover:bg-neutral-100"
+              aria-label="前の月"
+            >
+              ‹
+            </button>
+            <input
+              type="month"
+              value={month}
+              onChange={(e) => setMonth(e.target.value)}
+              className="rounded-xl border border-neutral-300 bg-white px-3 py-1.5 text-sm"
+            />
+            <button
+              onClick={() => setMonth(shiftMonth(month, 1))}
+              className="rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-sm hover:bg-neutral-100"
+              aria-label="次の月"
+            >
+              ›
+            </button>
+          </div>
+          {streak > 0 && month === currentMonth() && (
+            <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-700">
+              {streak}日連続で記録中
+            </span>
+          )}
+        </div>
+
+        {greeting && (
+          <p className="mt-4 flex items-start justify-between gap-3 rounded-xl bg-sky-50 px-4 py-2 text-sm text-sky-800">
+            <span>{greeting}</span>
+            <button
+              onClick={() => setGreeting(null)}
+              className="shrink-0 text-sky-500 hover:text-sky-800"
+              aria-label="閉じる"
+            >
+              ×
+            </button>
+          </p>
+        )}
+
+        {error && (
+          <p className="mt-4 rounded-xl bg-red-50 px-4 py-2 text-sm text-red-600">
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p className="mt-4 flex items-start justify-between gap-3 rounded-xl bg-emerald-50 px-4 py-2 text-sm text-emerald-700">
+            <span>{notice}</span>
+            <button
+              onClick={() => setNotice(null)}
+              className="shrink-0 text-emerald-500 hover:text-emerald-800"
+              aria-label="閉じる"
+            >
+              ×
+            </button>
+          </p>
+        )}
+
+        {/* サマリー */}
+        <section
+          key={burstId}
+          className={`mt-6 grid grid-cols-3 gap-3 ${burstId > 0 ? "pop" : ""}`}
+        >
+          <div className="rounded-3xl bg-white p-4 shadow-sm">
+            <p className="text-xs text-neutral-500">収入</p>
+            <p className="mt-1 text-lg font-semibold text-emerald-600">
+              <AnimatedMoney value={summary ? summary.totalIncome : null} />
+            </p>
+          </div>
+          <div className="rounded-3xl bg-white p-4 shadow-sm">
+            <p className="text-xs text-neutral-500">支出</p>
+            <p className="mt-1 text-lg font-semibold text-red-500">
+              <AnimatedMoney value={summary ? summary.totalExpense : null} />
+            </p>
+          </div>
+          <div className="rounded-3xl bg-white p-4 shadow-sm">
+            <p className="text-xs text-neutral-500">収支</p>
+            <p className="mt-1 text-lg font-semibold">
+              <AnimatedMoney value={summary ? summary.balance : null} />
+            </p>
+          </div>
+        </section>
+
+        <section
+          id="graph-section"
+          className="mt-4 scroll-mt-4 rounded-3xl bg-white p-5 shadow-sm"
+        >
+          <h2 className="mb-4 text-sm font-medium text-neutral-700">
+            支出のカテゴリ内訳
+          </h2>
+          <CategoryDonut data={expenseByCategory} />
+          <h2 className="mt-6 mb-4 text-sm font-medium text-neutral-700">
+            収入のカテゴリ内訳
+          </h2>
+          <CategoryDonut
+            data={incomeByCategory}
+            label="収入合計"
+            emptyText="この月の収入はまだありません"
+          />
+        </section>
+
+        {/* 追加・編集フォーム */}
+        <section
+          id="form-section"
+          key={`form-${errorFxId}`}
+          className={`relative mt-4 scroll-mt-4 rounded-3xl bg-white p-5 shadow-sm ${
+            errorFxId > 0 ? "shake" : ""
+          }`}
+        >
+          {burstId > 0 && (
+            <div
+              key={burstId}
+              className="pointer-events-none absolute inset-x-0 top-0 z-10 h-0"
+              aria-hidden="true"
+            >
+              {Array.from({ length: 12 }).map((_, i) => (
+                <span
+                  key={i}
+                  className="coin-particle"
+                  style={{
+                    left: `${6 + i * 7.6}%`,
+                    animationDelay: `${(i % 5) * 0.05}s`,
+                  }}
+                />
+              ))}
+            </div>
+          )}
+          {errorFxId > 0 && (
+            <div
+              key={`err-${errorFxId}`}
+              className="pointer-events-none absolute inset-x-0 top-0 z-10 h-0"
+              aria-hidden="true"
+            >
+              {Array.from({ length: 8 }).map((_, i) => (
+                <span
+                  key={i}
+                  className="coin-scatter"
+                  style={
+                    {
+                      "--dx": `${(i - 3.5) * 36}px`,
+                      "--dy": `${60 + (i % 3) * 30}px`,
+                      animationDelay: `${i * 0.03}s`,
+                    } as React.CSSProperties
+                  }
+                />
+              ))}
+            </div>
+          )}
+          <h2 className="text-sm font-medium text-neutral-700">
+            {editingId ? "記録を編集" : "記録を追加"}
+          </h2>
+
+          {chips.length > 0 && !editingId && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {chips.map((chip) => (
+                <span
+                  key={chip.name}
+                  className="inline-flex items-center gap-1 rounded-full border border-neutral-300 py-1 pr-2 pl-3 text-xs"
+                >
+                  <button
+                    onClick={() => {
+                      setType(chip.type);
+                      setCategory(chip.category);
+                      setMemo(chip.name);
+                    }}
+                    className="hover:text-neutral-900"
+                  >
+                    {chip.name}
+                  </button>
+                  <button
+                    onClick={() =>
+                      settings &&
+                      updateSettings({
+                        hiddenNames: [...settings.hiddenNames, chip.name],
+                      })
+                    }
+                    className="text-neutral-400 hover:text-neutral-900"
+                    aria-label={`${chip.name}を非表示`}
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+
+          <form
+            onSubmit={handleSubmit}
+            className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3"
+          >
+            <label className="block">
+              <span className="mb-1 block text-xs text-neutral-500">種別</span>
+              <select
+                className={inputClass}
+                value={type}
+                onChange={(e) => {
+                  const next = e.target.value as "income" | "expense";
+                  setType(next);
+                  setCategory(
+                    next === "expense"
+                      ? EXPENSE_CATEGORIES[0]
+                      : INCOME_CATEGORIES[0],
+                  );
+                }}
+              >
+                <option value="expense">支出</option>
+                <option value="income">収入</option>
+              </select>
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-xs text-neutral-500">
+                金額（円）
+              </span>
+              <input
+                ref={amountRef}
+                className={inputClass}
+                type="number"
+                inputMode="numeric"
+                min={1}
+                step={1}
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                required
+                placeholder="1000"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-xs text-neutral-500">
+                カテゴリ
+              </span>
+              <select
+                className={inputClass}
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              >
+                {categories.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-xs text-neutral-500">日付</span>
+              <input
+                className={inputClass}
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                required
+              />
+            </label>
+            <label className="col-span-2 block sm:col-span-2">
+              <span className="mb-1 block text-xs text-neutral-500">
+                メモ（任意）
+              </span>
+              <input
+                className={inputClass}
+                value={memo}
+                onChange={(e) => setMemo(e.target.value)}
+                maxLength={200}
+                placeholder="スーパーで買い物 など"
+              />
+            </label>
+            <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-3">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="rounded-full bg-neutral-900 px-6 py-2 text-sm font-medium text-white hover:bg-neutral-600 disabled:opacity-50"
+              >
+                {submitting ? "保存中…" : editingId ? "更新する" : "追加する"}
+              </button>
+              {editingId && (
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="rounded-full border border-neutral-300 px-6 py-2 text-sm hover:bg-neutral-100"
+                >
+                  キャンセル
+                </button>
+              )}
+              {!editingId &&
+                [100, 500, 1000].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() =>
+                      setAmount(String((Number(amount) || 0) + n))
+                    }
+                    className="rounded-full border border-neutral-300 px-3 py-2 text-xs hover:bg-neutral-100"
+                  >
+                    +{n}
+                  </button>
+                ))}
+            </div>
+          </form>
+        </section>
+
+        {/* 一覧 */}
+        <section
+          id="list-section"
+          className="mt-4 scroll-mt-4 rounded-3xl bg-white p-5 shadow-sm"
+        >
+          <h2 className="text-sm font-medium text-neutral-700">
+            {month} の記録（{transactions.length}件）
+          </h2>
+          {loading ? (
+            <p className="mt-4 text-sm text-neutral-400">読み込み中…</p>
+          ) : transactions.length === 0 ? (
+            <p className="mt-4 text-sm text-neutral-400">
+              この月の記録はまだありません
+            </p>
+          ) : (
+            <ul className="mt-3 divide-y divide-neutral-100">
+              {transactions.map((tx) => (
+                <li key={tx.id} className="flex items-center gap-3 py-3">
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-xs ${
+                      tx.type === "income"
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-red-50 text-red-600"
+                    }`}
+                  >
+                    {tx.type === "income" ? "収入" : "支出"}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">
+                      {tx.category}
+                      {tx.memo && (
+                        <span className="ml-2 font-normal text-neutral-500">
+                          {tx.memo}
+                        </span>
+                      )}
+                    </p>
+                    <p className="text-xs text-neutral-400">{tx.date}</p>
+                  </div>
+                  <span
+                    className={`text-sm font-semibold ${
+                      tx.type === "income"
+                        ? "text-emerald-600"
+                        : "text-neutral-900"
+                    }`}
+                  >
+                    {tx.type === "income" ? "+" : "-"}
+                    {yen(tx.amount)}
+                  </span>
+                  <button
+                    onClick={() => startEdit(tx)}
+                    className="text-xs text-neutral-500 underline hover:text-neutral-900"
+                  >
+                    編集
+                  </button>
+                  <button
+                    onClick={() => void handleDuplicate(tx)}
+                    className="text-xs text-neutral-500 underline hover:text-neutral-900"
+                  >
+                    複製
+                  </button>
+                  <button
+                    onClick={() => handleDelete(tx.id)}
+                    className="text-xs text-red-500 underline hover:text-red-700"
+                  >
+                    削除
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </main>
+
+      {/* モバイル用ボトムナビ */}
+      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-neutral-200 bg-white/95 backdrop-blur sm:hidden">
+        <div className="grid grid-cols-4">
+          {[
+            { label: "登録", target: "form-section" },
+            { label: "グラフ", target: "graph-section" },
+            { label: "一覧", target: "list-section" },
+          ].map((item) => (
+            <button
+              key={item.target}
+              onClick={() =>
+                document
+                  .getElementById(item.target)
+                  ?.scrollIntoView({ behavior: "smooth" })
+              }
+              className="py-3 text-sm text-neutral-700 hover:bg-neutral-100"
+            >
+              {item.label}
+            </button>
+          ))}
+          <button
+            onClick={() => {
+              setShowSettings(true);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            className="py-3 text-sm text-neutral-700 hover:bg-neutral-100"
+          >
+            設定
+          </button>
+        </div>
+      </nav>
+    </div>
   );
 }
