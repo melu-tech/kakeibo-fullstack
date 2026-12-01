@@ -838,15 +838,15 @@ main .bg-white {
 /* 夏：太陽と海の波 */
 .sun {
   position: absolute;
-  top: 4%;
-  right: 6%;
-  width: 92px;
-  height: 92px;
+  top: 3.5%;
+  right: 5.5%;
+  width: 104px;
+  height: 104px;
   border-radius: 9999px;
   background: radial-gradient(circle, #fff8c9 0%, #ffe066 55%, #ffd43b 100%);
   box-shadow:
-    0 0 44px 18px rgba(255, 212, 59, 0.45),
-    0 0 110px 60px rgba(255, 224, 102, 0.22);
+    0 0 50px 22px rgba(255, 212, 59, 0.5),
+    0 0 130px 70px rgba(255, 224, 102, 0.28);
   animation: sun-pulse 6s ease-in-out infinite alternate;
 }
 
@@ -907,8 +907,13 @@ main .bg-white {
   position: absolute;
   top: -3%;
   border-radius: 9999px;
-  background: #ffffff;
-  box-shadow: 0 0 6px 2px rgba(255, 255, 255, 0.8);
+  background: radial-gradient(
+    circle,
+    #ffffff 52%,
+    rgba(165, 205, 245, 0.9) 78%,
+    rgba(125, 180, 235, 0.55) 100%
+  );
+  box-shadow: 0 0 5px rgba(120, 170, 225, 0.5);
   opacity: 0;
   animation: snow-fall linear infinite;
 }
@@ -954,10 +959,28 @@ main .text-slate-500 {
   color: #9ca3af;
 }
 
+.sun-rays {
+  position: absolute;
+  top: calc(3.5% - 78px);
+  right: calc(5.5% - 78px);
+  width: 260px;
+  height: 260px;
+  border-radius: 9999px;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 214, 64, 0.32) 0deg 10deg,
+    transparent 10deg 24deg
+  );
+  -webkit-mask-image: radial-gradient(circle, #000 26%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 26%, transparent 68%);
+  animation: sun-spin 46s linear infinite;
+}
 
-
-
-
-
-
-
+@keyframes sun-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
