@@ -22,7 +22,9 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family:
+    "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Hiragino Sans",
+    sans-serif;
 }
 
 /* ボタン共通の触感：カーソルで反応し、押すと少し沈む */
@@ -751,9 +753,16 @@ a {
   }
 }
 
+/* カードの白は半透明にして、背景の装飾を透かして見せる */
+main .bg-white {
+  background-color: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
 /* 背景テーマ「よる」のときのダーク配色上書き */
 [data-theme="yoru"] .bg-white {
-  background-color: #1f2937;
+  background-color: rgba(31, 41, 55, 0.86);
 }
 [data-theme="yoru"] .text-neutral-900 {
   color: #f9fafb;
