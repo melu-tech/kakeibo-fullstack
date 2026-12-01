@@ -296,6 +296,139 @@ a {
   }
 }
 
+/* 背景テーマのアニメーション装飾（操作の邪魔をしない固定レイヤー） */
+.bg-decor {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* さくら：花びらが舞い落ちる */
+.petal {
+  position: absolute;
+  top: -4%;
+  background: linear-gradient(135deg, #ffd7e6, #ffabc7);
+  border-radius: 90% 4px 90% 4px;
+  opacity: 0;
+  animation: petal-fall linear infinite;
+}
+
+@keyframes petal-fall {
+  0% {
+    transform: translate3d(0, -4vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.85;
+  }
+  25% {
+    transform: translate3d(2.2vw, 26vh, 0) rotate(130deg);
+  }
+  50% {
+    transform: translate3d(-1.4vw, 52vh, 0) rotate(215deg);
+  }
+  75% {
+    transform: translate3d(1.8vw, 78vh, 0) rotate(300deg);
+  }
+  96% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(-0.8vw, 106vh, 0) rotate(385deg);
+    opacity: 0;
+  }
+}
+
+/* そら：グラデーションがゆっくり流れる */
+.sora-flow {
+  position: absolute;
+  inset: -25%;
+  background: linear-gradient(
+    115deg,
+    rgba(147, 197, 253, 0) 20%,
+    rgba(147, 197, 253, 0.4) 42%,
+    rgba(224, 242, 254, 0.55) 50%,
+    rgba(125, 211, 252, 0.35) 60%,
+    rgba(147, 197, 253, 0) 82%
+  );
+  background-size: 220% 220%;
+  animation: sora-pan 16s ease-in-out infinite alternate;
+}
+
+@keyframes sora-pan {
+  from {
+    background-position: 0% 40%;
+  }
+  to {
+    background-position: 100% 60%;
+  }
+}
+
+/* ミント：泡がゆっくり浮かび上がる */
+.bubble {
+  position: absolute;
+  bottom: -6%;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 32% 30%,
+    rgba(255, 255, 255, 0.85),
+    rgba(167, 243, 208, 0.28) 62%,
+    rgba(167, 243, 208, 0.12)
+  );
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  opacity: 0;
+  animation: bubble-rise linear infinite;
+}
+
+@keyframes bubble-rise {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.8;
+  }
+  33% {
+    transform: translate3d(1.2vw, -38vh, 0);
+  }
+  66% {
+    transform: translate3d(-1.2vw, -72vh, 0);
+  }
+  92% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate3d(0.6vw, -112vh, 0);
+    opacity: 0;
+  }
+}
+
+/* よる：星がまたたく */
+.star {
+  position: absolute;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 0 6px 1px rgba(255, 255, 255, 0.55);
+  animation: star-twinkle ease-in-out infinite alternate;
+}
+
+@keyframes star-twinkle {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 0.95;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-decor {
+    display: none;
+  }
+}
+
 /* 背景テーマ「よる」のときのダーク配色上書き */
 [data-theme="yoru"] .bg-white {
   background-color: #1f2937;
