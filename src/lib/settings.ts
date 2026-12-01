@@ -69,7 +69,7 @@ export const BG_LABELS: Record<BgTheme, string> = {
 export const BG_STYLES: Record<BgTheme, string | undefined> = {
   standard: undefined,
   sakura: "linear-gradient(180deg, #fff5f7 0%, #ffeef3 100%)",
-  sora: "linear-gradient(180deg, #f0f7ff 0%, #e3efff 100%)",
+  sora: "linear-gradient(180deg, #d9ecff 0%, #b7d7ff 100%)",
   mint: "linear-gradient(180deg, #f2fbf6 0%, #e4f6ec 100%)",
   yoru: "#111827",
 };
