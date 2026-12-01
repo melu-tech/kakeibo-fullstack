@@ -13,9 +13,31 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://kakeibo-fullstack.vercel.app"),
   title: "家計管理アプリ",
   description:
     "収入と支出を記録して、カテゴリ別の円グラフで確認できる家計管理アプリ（Next.js フルスタック版）",
+  openGraph: {
+    title: "家計管理アプリ",
+    description: "毎日ラクラク快適！収支管理アプリ",
+    url: "https://kakeibo-fullstack.vercel.app",
+    siteName: "家計管理アプリ",
+    images: [
+      {
+        url: "/ogp.png",
+        width: 1200,
+        height: 630,
+        alt: "家計管理アプリ",
+      },
+    ],
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "家計管理アプリ",
+    description: "毎日ラクラク快適！収支管理アプリ",
+    images: ["/ogp.png"],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
