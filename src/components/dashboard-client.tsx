@@ -417,7 +417,7 @@ function BgDecor({ theme }: { theme: string }) {
           />
           <g className="tide">
             <path
-              d="M0,192 Q240,178 520,188 T1040,186 T1440,190 V240 H0 Z"
+              d="M0,192 Q240,178 520,188 T1040,186 T1440,190 L1440,206 Q1080,216 720,209 T0,211 Z"
               fill="#7ccbef"
               opacity="0.45"
             />
@@ -1064,23 +1064,24 @@ export function DashboardClient({
         const json = await res.json().catch(() => ({}));
         throw new Error(json.error ?? "保存に失敗しました");
       }
-      // 登録成功：効果音＋コインエフェクト
-      playSound(type);
-      setBurstKind(type);
-      setBurstId((n) => n + 1);
-      // 月の収入が節目の金額を超えたら達成演出
-      if (type === "income" && prevIncomeTotal !== null) {
-        const newTotal = prevIncomeTotal + amountNum;
-        const crossed = INCOME_MILESTONES.filter(
-          (t) => prevIncomeTotal < t && newTotal >= t,
-        );
-        if (crossed.length > 0) {
-          setCelebration({
-            amount: crossed[crossed.length - 1],
-            id: Date.now(),
-          });
-          playFanfare();
-        }
+      // 登録成功：月の収入が節目の金額を超えたら達成演出（その時はコイン演出は出さない）
+      const crossed =
+        type === "income" && prevIncomeTotal !== null
+          ? INCOME_MILESTONES.filter(
+              (t) => prevIncomeTotal < t && prevIncomeTotal + amountNum >= t,
+            )
+          : [];
+      if (crossed.length > 0) {
+        setCelebration({
+          amount: crossed[crossed.length - 1],
+          id: Date.now(),
+        });
+        playFanfare();
+      } else {
+        // 通常時は効果音＋コインエフェクト
+        playSound(type);
+        setBurstKind(type);
+        setBurstId((n) => n + 1);
       }
       if (body.memo) rememberMemo(body.memo, type, category);
       // 登録した取引の月へ表示を合わせる
@@ -1847,20 +1848,38 @@ export function DashboardClient({
           role="presentation"
         >
           <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-            {Array.from({ length: 28 }).map((_, i) => (
-              <span
-                key={i}
-                className="confetti-piece"
-                style={
-                  {
-                    left: `${(i * 3.6) % 100}%`,
-                    background: ["#f5c542", "#ef4444", "#3b82f6", "#10b981", "#a855f7"][i % 5],
-                    "--rot": `${(i % 2 === 0 ? 1 : -1) * (240 + (i % 5) * 60)}deg`,
-                    animationDelay: `${(i % 7) * 0.12}s`,
-                  } as React.CSSProperties
-                }
-              />
-            ))}
+            {Array.from({ length: 76 }).map((_, i) => {
+              const crand = (a: number, b: number) => {
+                const x = Math.sin(a * 127.1 + b * 74.7) * 43758.5453;
+                return x - Math.floor(x);
+              };
+              const wave = i < 46 ? 0 : 1;
+              const j = wave === 0 ? i : i - 46;
+              const seed = j + wave * 31;
+              const angle = crand(seed, 41) * Math.PI * 2;
+              const dist = 24 + crand(seed, 42) * 40;
+              const shape = j % 3;
+              return (
+                <span
+                  key={i}
+                  className="confetti-burst"
+                  style={
+                    {
+                      width: shape === 1 ? 10 : shape === 2 ? 6 : 9,
+                      height: shape === 1 ? 10 : shape === 2 ? 18 : 15,
+                      borderRadius: shape === 1 ? "50%" : 2,
+                      background: ["#f5c542", "#ef4444", "#3b82f6", "#10b981", "#a855f7", "#ec4899", "#f97316"][i % 7],
+                      "--dx": `${Math.cos(angle) * dist}vmin`,
+                      "--dy": `${Math.sin(angle) * dist * 0.8 - 12}vmin`,
+                      "--fall": `${30 + crand(seed, 43) * 26}vmin`,
+                      "--rot": `${(crand(seed, 44) > 0.5 ? 1 : -1) * (360 + crand(seed, 45) * 720)}deg`,
+                      "--dur": `${2.5 + crand(seed, 46) * 0.9}s`,
+                      animationDelay: `${wave * 0.18 + crand(seed, 47) * 0.05}s`,
+                    } as React.CSSProperties
+                  }
+                />
+              );
+            })}
           </div>
           <div className="pop relative mx-4 rounded-3xl bg-white px-8 py-7 text-center shadow-2xl">
             <p className="text-3xl font-bold tracking-tight">
