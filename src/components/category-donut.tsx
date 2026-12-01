@@ -52,7 +52,7 @@ export function CategoryDonut({
           cy="80"
           r={R}
           fill="none"
-          stroke="#e5e5e5"
+          stroke="#ccd6e2"
           strokeWidth="22"
         />
         {slices.map((d, i) => (
