@@ -138,6 +138,7 @@ export function DashboardClient({
 
   // 演出
   const [burstId, setBurstId] = useState(0);
+  const [burstKind, setBurstKind] = useState<"income" | "expense">("expense");
   const [errorFxId, setErrorFxId] = useState(0);
 
   // 設定
@@ -353,6 +354,7 @@ export function DashboardClient({
       }
       // 登録成功：効果音＋コインエフェクト
       playSound(type);
+      setBurstKind(type);
       setBurstId((n) => n + 1);
       if (body.memo) rememberMemo(body.memo, type, category);
       // 登録した取引の月へ表示を合わせる
@@ -382,6 +384,7 @@ export function DashboardClient({
       });
       if (!res.ok) throw new Error("複製に失敗しました");
       playSound(tx.type);
+      setBurstKind(tx.type);
       setBurstId((n) => n + 1);
       setMonth(currentMonth());
       await load();
@@ -793,20 +796,63 @@ export function DashboardClient({
             errorFxId > 0 ? "shake" : ""
           }`}
         >
-          {burstId > 0 && (
+          {burstId > 0 && burstKind === "income" && (
             <div
               key={burstId}
               className="pointer-events-none absolute inset-x-0 top-0 z-10 h-0"
               aria-hidden="true"
             >
-              {Array.from({ length: 12 }).map((_, i) => (
+              {/* 収入は貯まるイメージ：コインがじゃらっと降って下に積み上がる */}
+              {Array.from({ length: 16 }).map((_, i) => (
                 <span
                   key={i}
-                  className="coin-particle"
-                  style={{
-                    left: `${6 + i * 7.6}%`,
-                    animationDelay: `${(i % 5) * 0.05}s`,
-                  }}
+                  className="coin-pile"
+                  style={
+                    {
+                      left: `${4 + ((i * 5.9) % 90)}%`,
+                      "--land": `${212 + (i % 5) * 9}px`,
+                      animationDelay: `${(i % 8) * 0.06}s`,
+                    } as React.CSSProperties
+                  }
+                />
+              ))}
+            </div>
+          )}
+          {burstId > 0 && burstKind === "expense" && (
+            <div
+              key={burstId}
+              className="pointer-events-none absolute inset-x-0 top-0 z-10 h-0"
+              aria-hidden="true"
+            >
+              {/* 支出は散財イメージ：コインとお札が勢いよく飛んでいく */}
+              {Array.from({ length: 10 }).map((_, i) => (
+                <span
+                  key={`coin-${i}`}
+                  className="coin-flyout"
+                  style={
+                    {
+                      left: `${8 + i * 8.6}%`,
+                      "--dx": `${(i - 4.5) * 52}px`,
+                      "--dy": `${-80 - (i % 4) * 38}px`,
+                      "--rot": `${(i % 2 === 0 ? 1 : -1) * (140 + (i % 5) * 45)}deg`,
+                      animationDelay: `${(i % 4) * 0.04}s`,
+                    } as React.CSSProperties
+                  }
+                />
+              ))}
+              {Array.from({ length: 8 }).map((_, i) => (
+                <span
+                  key={`bill-${i}`}
+                  className="bill-particle"
+                  style={
+                    {
+                      left: `${12 + i * 10.5}%`,
+                      "--dx": `${(i - 3.5) * 68}px`,
+                      "--dy": `${-110 - (i % 3) * 45}px`,
+                      "--rot": `${(i % 2 === 0 ? -1 : 1) * (160 + (i % 4) * 60)}deg`,
+                      animationDelay: `${0.03 + (i % 3) * 0.05}s`,
+                    } as React.CSSProperties
+                  }
                 />
               ))}
             </div>
