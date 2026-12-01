@@ -39,18 +39,26 @@ function ensure(): Record<SoundKind, HTMLAudioElement> | null {
   return audios;
 }
 
-// ブラウザの自動再生制限を外すため、最初の操作で無音再生して解放しておく
+// ブラウザの自動再生制限を外すため、最初の操作で解放しておく。
+// 解放のための再生は必ずミュート＋音量0で行う（音が鳴らないように）
 export function unlockSounds() {
   const a = ensure();
   if (!a || unlocked) return;
   unlocked = true;
   for (const el of Object.values(a)) {
+    el.muted = true;
+    el.volume = 0;
     el.play()
       .then(() => {
         el.pause();
         el.currentTime = 0;
+        el.muted = false;
+        el.volume = config.volume;
       })
-      .catch(() => {});
+      .catch(() => {
+        el.muted = false;
+        el.volume = config.volume;
+      });
   }
 }
 
