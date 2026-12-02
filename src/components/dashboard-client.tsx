@@ -2343,7 +2343,10 @@ export function DashboardClient({
           ) : (
             <ul className="mt-3 divide-y divide-neutral-200">
               {filteredTransactions.map((tx) => (
-                <li key={tx.id} className="flex items-center gap-3 py-3">
+                <li
+                  key={tx.id}
+                  className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3"
+                >
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-xs ${
                       tx.type === "income"
@@ -2391,13 +2394,13 @@ export function DashboardClient({
                   </span>
                   <button
                     onClick={() => startEdit(tx)}
-                    className="text-xs text-neutral-500 hover:text-neutral-900"
+                    className="rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs whitespace-nowrap text-neutral-600 shadow-sm transition hover:bg-neutral-100 active:bg-neutral-200"
                   >
                     編集
                   </button>
                   <button
                     onClick={() => void handleDuplicate(tx)}
-                    className="text-xs whitespace-nowrap text-neutral-600 hover:text-neutral-900"
+                    className="rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs whitespace-nowrap text-neutral-600 shadow-sm transition hover:bg-neutral-100 active:bg-neutral-200"
                     title="同じ内容を今日の日付で追加します"
                     aria-label={`${tx.category}を今日も同じ内容で記録`}
                   >
@@ -2405,7 +2408,7 @@ export function DashboardClient({
                   </button>
                   <button
                     onClick={() => handleDelete(tx.id)}
-                    className="text-xs text-red-500 hover:text-red-700"
+                    className="rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs whitespace-nowrap text-red-600 shadow-sm transition hover:bg-red-100 active:bg-red-200"
                   >
                     削除
                   </button>
