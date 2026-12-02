@@ -2343,75 +2343,78 @@ export function DashboardClient({
           ) : (
             <ul className="mt-3 divide-y divide-neutral-200">
               {filteredTransactions.map((tx) => (
-                <li
-                  key={tx.id}
-                  className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3"
-                >
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs ${
-                      tx.type === "income"
-                        ? "bg-emerald-50 text-emerald-700"
-                        : "bg-red-50 text-red-600"
-                    }`}
-                  >
-                    {tx.type === "income" ? "収入" : "支出"}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">
-                      {tx.category}
-                      {tx.memo && (
-                        <span className="ml-2 font-normal text-neutral-500">
-                          {tx.memo}
-                        </span>
-                      )}
-                    </p>
-                    <p className="text-xs text-neutral-500">{tx.date}</p>
-                    {parseTags(tx.tags).length > 0 && (
-                      <p className="mt-1 flex flex-wrap gap-1">
-                        {parseTags(tx.tags).map((tag) => (
-                          <button
-                            key={tag}
-                            type="button"
-                            onClick={() => setFilterTag(tag)}
-                            className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-700 hover:bg-neutral-200"
-                            title={`タグ「${tag}」で絞り込む`}
-                          >
-                            #{tag}
-                          </button>
-                        ))}
+                <li key={tx.id} className="py-3">
+                  {/* 上段：種別・内容・金額（文字サイズを変えても崩れないよう操作ボタンと分離） */}
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs ${
+                        tx.type === "income"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-red-50 text-red-600"
+                      }`}
+                    >
+                      {tx.type === "income" ? "収入" : "支出"}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">
+                        {tx.category}
+                        {tx.memo && (
+                          <span className="ml-2 font-normal text-neutral-500">
+                            {tx.memo}
+                          </span>
+                        )}
                       </p>
-                    )}
+                      <p className="text-xs text-neutral-500">{tx.date}</p>
+                      {parseTags(tx.tags).length > 0 && (
+                        <p className="mt-1 flex flex-wrap gap-1">
+                          {parseTags(tx.tags).map((tag) => (
+                            <button
+                              key={tag}
+                              type="button"
+                              onClick={() => setFilterTag(tag)}
+                              className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-700 hover:bg-neutral-200"
+                              title={`タグ「${tag}」で絞り込む`}
+                            >
+                              #{tag}
+                            </button>
+                          ))}
+                        </p>
+                      )}
+                    </div>
+                    <span
+                      className={`text-sm font-semibold whitespace-nowrap ${
+                        tx.type === "income"
+                          ? "text-emerald-600"
+                          : "text-neutral-900"
+                      }`}
+                    >
+                      {tx.type === "income" ? "+" : "-"}
+                      {yen(tx.amount)}
+                    </span>
                   </div>
-                  <span
-                    className={`text-sm font-semibold ${
-                      tx.type === "income"
-                        ? "text-emerald-600"
-                        : "text-neutral-900"
-                    }`}
-                  >
-                    {tx.type === "income" ? "+" : "-"}
-                    {yen(tx.amount)}
-                  </span>
-                  <button
-                    onClick={() => startEdit(tx)}
-                    className="rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs whitespace-nowrap text-neutral-600 shadow-sm transition hover:bg-neutral-100 active:bg-neutral-200"
-                  >
-                    編集
-                  </button>
-                  <button
-                    onClick={() => void handleDuplicate(tx)}
-                    className="rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs whitespace-nowrap text-neutral-600 shadow-sm transition hover:bg-neutral-100 active:bg-neutral-200"
-                    title="同じ内容を今日の日付で追加します"
-                    aria-label={`${tx.category}を今日も同じ内容で記録`}
-                  >
-                    今日も同じ内容で記録
-                  </button>
-                  <button
-                    onClick={() => handleDelete(tx.id)}
-                    className="rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs whitespace-nowrap text-red-600 shadow-sm transition hover:bg-red-100 active:bg-red-200"
-                  >
-                    削除
-                  </button>
+                  {/* 下段：操作ボタン（自分の行に右寄せ。文字サイズ変更時もここだけ整列が保たれる） */}
+                  <div className="mt-2 flex flex-wrap justify-end gap-2">
+                    <button
+                      onClick={() => startEdit(tx)}
+                      className="rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs whitespace-nowrap text-neutral-600 shadow-sm transition hover:bg-neutral-100 active:bg-neutral-200"
+                    >
+                      編集
+                    </button>
+                    <button
+                      onClick={() => void handleDuplicate(tx)}
+                      className="rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs whitespace-nowrap text-neutral-600 shadow-sm transition hover:bg-neutral-100 active:bg-neutral-200"
+                      title="同じ内容を今日の日付で追加します"
+                      aria-label={`${tx.category}を今日も同じ内容で記録`}
+                    >
+                      今日も同じ内容で記録
+                    </button>
+                    <button
+                      onClick={() => handleDelete(tx.id)}
+                      className="rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs whitespace-nowrap text-red-600 shadow-sm transition hover:bg-red-100 active:bg-red-200"
+                    >
+                      削除
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
