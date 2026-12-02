@@ -9,9 +9,21 @@ import {
   useState,
 } from "react";
 
+import Link from "next/link";
+
 import { MiniLoader } from "@/components/app-loader";
 import { CategoryDonut } from "@/components/category-donut";
 import { signOut } from "@/lib/auth-client";
+import {
+  clearGuest,
+  guestCount,
+  guestCreate,
+  guestDelete,
+  guestListByMonth,
+  guestSummary,
+  guestUpdate,
+  loadAllGuest,
+} from "@/lib/guest-store";
 import {
   BG_LABELS,
   BG_STYLES,
@@ -804,16 +816,25 @@ export function DashboardClient({
   userName,
   userEmail,
 }: {
-  userName: string;
-  userEmail: string;
+  userName: string | null;
+  userEmail: string | null;
 }) {
   const router = useRouter();
+  // ログインしていなければゲストモード（記録はこの端末に保存）
+  const isGuest = !userEmail;
   const [month, setMonth] = useState(currentMonth);
   const [transactions, setTransactions] = useState<Tx[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // 複製完了ログ（画面の前にモーダルで出す。OKで閉じる）
+  const [duplicateLog, setDuplicateLog] = useState<string | null>(null);
+  // ログイン後に端末へ残っていたゲスト記録の取り込み案内
+  const [pendingGuestImport, setPendingGuestImport] = useState<number | null>(
+    null,
+  );
+  const [importingGuest, setImportingGuest] = useState(false);
 
   // 追加・編集フォーム
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -905,6 +926,12 @@ export function DashboardClient({
   }, [type, settings, transactions]);
 
   const load = useCallback(async () => {
+    if (isGuest) {
+      setTransactions(guestListByMonth(month));
+      setSummary(guestSummary(month));
+      setLoading(false);
+      return;
+    }
     try {
       const [txRes, sumRes] = await Promise.all([
         fetch(`/api/transactions?month=${month}`),
@@ -924,7 +951,7 @@ export function DashboardClient({
     } finally {
       setLoading(false);
     }
-  }, [month, router]);
+  }, [month, router, isGuest]);
 
   // 月が変わるたびにAPIから再取得する（外部システムとの同期なのでEffectが適切）
   useEffect(() => {
@@ -951,6 +978,60 @@ export function DashboardClient({
     amountRef.current?.focus();
   }, []);
 
+  // ログイン済みなら、端末に残っているゲスト記録の件数を案内に出す
+  useEffect(() => {
+    if (isGuest) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPendingGuestImport(guestCount());
+  }, [isGuest]);
+
+  // 端末のゲスト記録をアカウントへ取り込む
+  async function handleGuestImport() {
+    const items = loadAllGuest();
+    if (items.length === 0) {
+      setPendingGuestImport(0);
+      return;
+    }
+    setImportingGuest(true);
+    try {
+      let ok = 0;
+      for (const it of items) {
+        const res = await fetch("/api/transactions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: it.type,
+            amount: it.amount,
+            category: it.category,
+            memo: it.memo ?? null,
+            tags: it.tags ?? null,
+            date: it.date,
+          }),
+        });
+        if (res.ok) {
+          ok++;
+          // 取り込めた分は端末から消す（失敗した分だけ残し、再試行で二重にならないように）
+          guestDelete(it.id);
+        }
+      }
+      if (ok === items.length) {
+        clearGuest();
+        setPendingGuestImport(0);
+        setNotice(`端末の記録 ${ok} 件をアカウントに取り込みました`);
+      } else {
+        setError(
+          `取り込みは ${ok}/${items.length} 件まで完了しました。残りは端末に残してあります`,
+        );
+        setPendingGuestImport(guestCount());
+      }
+      await load();
+    } catch {
+      setError("取り込みに失敗しました");
+    } finally {
+      setImportingGuest(false);
+    }
+  }
+
   // 設定を画面と効果音へ反映し、保存する
   useEffect(() => {
     if (!settings) return;
@@ -970,15 +1051,23 @@ export function DashboardClient({
     (async () => {
       try {
         const prev = shiftMonth(month, -1);
-        const [a, b] = await Promise.all([
-          fetch(`/api/transactions?month=${month}`),
-          fetch(`/api/transactions?month=${prev}`),
-        ]);
-        if (!a.ok || !b.ok) return;
         const dates = new Set<string>();
-        for (const res of [a, b]) {
-          const json = await res.json();
-          for (const tx of json.transactions as Tx[]) dates.add(tx.date);
+        if (isGuest) {
+          for (const tx of [
+            ...guestListByMonth(month),
+            ...guestListByMonth(prev),
+          ])
+            dates.add(tx.date);
+        } else {
+          const [a, b] = await Promise.all([
+            fetch(`/api/transactions?month=${month}`),
+            fetch(`/api/transactions?month=${prev}`),
+          ]);
+          if (!a.ok || !b.ok) return;
+          for (const res of [a, b]) {
+            const json = await res.json();
+            for (const tx of json.transactions as Tx[]) dates.add(tx.date);
+          }
         }
         let count = 0;
         const cursor = new Date();
@@ -994,7 +1083,7 @@ export function DashboardClient({
         // 連続日数が取れなくても本体には影響させない
       }
     })();
-  }, [month, transactions]);
+  }, [month, transactions, isGuest]);
 
   // 月の初回アクセス時に先月のまとめをそっと出す
   useEffect(() => {
@@ -1004,9 +1093,14 @@ export function DashboardClient({
     (async () => {
       try {
         const prev = shiftMonth(cm, -1);
-        const res = await fetch(`/api/summary?month=${prev}`);
-        if (!res.ok) return;
-        const s = (await res.json()) as Summary;
+        let s: Summary;
+        if (isGuest) {
+          s = guestSummary(prev);
+        } else {
+          const res = await fetch(`/api/summary?month=${prev}`);
+          if (!res.ok) return;
+          s = (await res.json()) as Summary;
+        }
         if (s.count > 0) {
           setGreeting(
             `先月は収入 ${yen(s.totalIncome)}・支出 ${yen(s.totalExpense)}・収支 ${yen(s.balance)} でした。今月も無理なくいきましょう。`,
@@ -1123,14 +1217,18 @@ export function DashboardClient({
     // 収入の達成判定用に、登録前のその月の収入合計を取っておく
     let prevIncomeTotal: number | null = null;
     if (type === "income" && !editingId) {
-      try {
-        const sres = await fetch(`/api/summary?month=${date.slice(0, 7)}`);
-        if (sres.ok) {
-          const sj = (await sres.json()) as Summary;
-          prevIncomeTotal = sj.totalIncome;
+      if (isGuest) {
+        prevIncomeTotal = guestSummary(date.slice(0, 7)).totalIncome;
+      } else {
+        try {
+          const sres = await fetch(`/api/summary?month=${date.slice(0, 7)}`);
+          if (sres.ok) {
+            const sj = (await sres.json()) as Summary;
+            prevIncomeTotal = sj.totalIncome;
+          }
+        } catch {
+          // 取れなければ達成判定をしないだけ
         }
-      } catch {
-        // 取れなければ達成判定をしないだけ
       }
     }
     try {
@@ -1142,17 +1240,26 @@ export function DashboardClient({
         tags: normalizeTags(tagsInput),
         date,
       };
-      const res = await fetch(
-        editingId ? `/api/transactions/${editingId}` : "/api/transactions",
-        {
-          method: editingId ? "PUT" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        },
-      );
-      if (!res.ok) {
-        const json = await res.json().catch(() => ({}));
-        throw new Error(json.error ?? "保存に失敗しました");
+      if (isGuest) {
+        if (editingId) {
+          if (!guestUpdate(editingId, body))
+            throw new Error("保存に失敗しました");
+        } else {
+          guestCreate(body);
+        }
+      } else {
+        const res = await fetch(
+          editingId ? `/api/transactions/${editingId}` : "/api/transactions",
+          {
+            method: editingId ? "PUT" : "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          },
+        );
+        if (!res.ok) {
+          const json = await res.json().catch(() => ({}));
+          throw new Error(json.error ?? "保存に失敗しました");
+        }
       }
       // 登録成功：月の収入が節目の金額を超えたら達成演出（その時はコイン演出は出さない）
       const crossed =
@@ -1191,33 +1298,32 @@ export function DashboardClient({
   // 「今日で複製」：同じ内容を今日の日付で1件追加する
   async function handleDuplicate(tx: Tx) {
     try {
-      const res = await fetch("/api/transactions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: tx.type,
-          amount: tx.amount,
-          category: tx.category,
-          memo: tx.memo,
-          tags: tx.tags ?? null,
-          date: today(),
-        }),
-      });
-      if (!res.ok) throw new Error("複製に失敗しました");
+      const body = {
+        type: tx.type,
+        amount: tx.amount,
+        category: tx.category,
+        memo: tx.memo,
+        tags: tx.tags ?? null,
+        date: today(),
+      };
+      if (isGuest) {
+        guestCreate(body);
+      } else {
+        const res = await fetch("/api/transactions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        if (!res.ok) throw new Error("複製に失敗しました");
+      }
       playSound(tx.type);
       setBurstKind(tx.type);
       setBurstId((n) => n + 1);
       setMonth(currentMonth());
-      setNotice(
+      setDuplicateLog(
         `同じ内容を今日（${today()}）の日付で追加しました：${tx.category} ${yen(tx.amount)}`,
       );
       await load();
-      // ログ（お知らせ）は画面上部に出るので、押した人に見えるようスクロールして示す
-      requestAnimationFrame(() => {
-        document
-          .getElementById("notice-bar")
-          ?.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
     } catch {
       triggerErrorFx();
       setError("複製に失敗しました");
@@ -1226,6 +1332,15 @@ export function DashboardClient({
 
   async function handleDelete(id: string) {
     if (!confirm("この記録を削除しますか？")) return;
+    if (isGuest) {
+      if (guestDelete(id)) {
+        if (editingId === id) resetForm();
+        await load();
+      } else {
+        setError("削除に失敗しました");
+      }
+      return;
+    }
     const res = await fetch(`/api/transactions/${id}`, { method: "DELETE" });
     if (res.ok) {
       if (editingId === id) resetForm();
@@ -1247,22 +1362,27 @@ export function DashboardClient({
 
   async function handleSignOut() {
     await signOut();
-    router.push("/login");
+    // ログアウトしてもゲストとしてそのまま使える
+    router.push("/dashboard");
     router.refresh();
   }
 
   async function handleExport() {
     try {
       const all: Tx[] = [];
-      let m = "2023-01";
-      const end = currentMonth();
-      while (m <= end) {
-        const res = await fetch(`/api/transactions?month=${m}`);
-        if (res.ok) {
-          const json = await res.json();
-          all.push(...(json.transactions as Tx[]));
+      if (isGuest) {
+        all.push(...loadAllGuest());
+      } else {
+        let m = "2023-01";
+        const end = currentMonth();
+        while (m <= end) {
+          const res = await fetch(`/api/transactions?month=${m}`);
+          if (res.ok) {
+            const json = await res.json();
+            all.push(...(json.transactions as Tx[]));
+          }
+          m = shiftMonth(m, 1);
         }
-        m = shiftMonth(m, 1);
       }
       const blob = new Blob([JSON.stringify(all, null, 2)], {
         type: "application/json",
@@ -1293,17 +1413,23 @@ export function DashboardClient({
         ) {
           continue;
         }
+        const body = {
+          type: it.type,
+          amount: it.amount,
+          category: it.category,
+          memo: it.memo ?? null,
+          tags: typeof it.tags === "string" ? it.tags : null,
+          date: it.date,
+        };
+        if (isGuest) {
+          guestCreate(body);
+          ok++;
+          continue;
+        }
         const res = await fetch("/api/transactions", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            type: it.type,
-            amount: it.amount,
-            category: it.category,
-            memo: it.memo ?? null,
-            tags: typeof it.tags === "string" ? it.tags : null,
-            date: it.date,
-          }),
+          body: JSON.stringify(body),
         });
         if (res.ok) ok++;
       }
@@ -1382,7 +1508,9 @@ export function DashboardClient({
               家計管理アプリ
             </h1>
             <p className="mt-0.5 text-xs text-neutral-500">
-              {userName}（{userEmail}）
+              {isGuest
+                ? "ゲスト利用中（記録はこの端末に保存されます）"
+                : `${userName}（${userEmail}）`}
             </p>
           </div>
           <div className="flex gap-2">
@@ -1392,18 +1520,81 @@ export function DashboardClient({
             >
               設定
             </button>
-            <button
-              onClick={handleSignOut}
-              className="rounded-full border border-neutral-300 bg-white px-4 py-1.5 text-sm text-neutral-700 hover:border-neutral-900 hover:bg-neutral-900 hover:text-white"
-            >
-              ログアウト
-            </button>
+            {isGuest ? (
+              <Link
+                href="/login"
+                className="rounded-full border border-neutral-900 bg-neutral-900 px-4 py-1.5 text-sm text-white hover:bg-neutral-600"
+              >
+                ログイン
+              </Link>
+            ) : (
+              <button
+                onClick={handleSignOut}
+                className="rounded-full border border-neutral-300 bg-white px-4 py-1.5 text-sm text-neutral-700 hover:border-neutral-900 hover:bg-neutral-900 hover:text-white"
+              >
+                ログアウト
+              </button>
+            )}
           </div>
         </header>
+
+        {/* ログイン済みで、端末にゲスト記録が残っていたら取り込みを案内する */}
+        {!isGuest && pendingGuestImport !== null && pendingGuestImport > 0 && (
+          <div className="mt-4 rounded-2xl bg-sky-50 px-4 py-3 text-sm text-sky-900">
+            <p>
+              この端末に保存されていた記録が {pendingGuestImport}{" "}
+              件あります。アカウントに取り込みますか？
+            </p>
+            <div className="mt-2 flex gap-2">
+              <button
+                onClick={() => void handleGuestImport()}
+                disabled={importingGuest}
+                className="rounded-full bg-neutral-900 px-4 py-1.5 text-sm text-white hover:bg-neutral-600 disabled:opacity-50"
+              >
+                {importingGuest ? "取り込み中…" : "取り込む"}
+              </button>
+              <button
+                onClick={() => setPendingGuestImport(0)}
+                className="rounded-full border border-neutral-300 bg-white px-4 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100"
+              >
+                あとで
+              </button>
+            </div>
+          </div>
+        )}
 
         {showSettings && settings && (
           <section className="mt-4 rounded-3xl bg-white p-5 shadow-sm">
             <h2 className="text-sm font-medium text-neutral-700">設定</h2>
+
+            <div className="mt-4">
+              <p className="text-xs text-neutral-500">アカウント</p>
+              {isGuest ? (
+                <div className="mt-2">
+                  <p className="text-sm leading-relaxed text-neutral-700">
+                    いまはゲスト利用中です。記録はこの端末に保存されます。ログインすると、他の端末からも同じ記録が見られます。
+                  </p>
+                  <div className="mt-2 flex gap-2">
+                    <Link
+                      href="/login"
+                      className="rounded-full bg-neutral-900 px-4 py-1.5 text-sm text-white hover:bg-neutral-600"
+                    >
+                      ログイン
+                    </Link>
+                    <Link
+                      href="/signup"
+                      className="rounded-full border border-neutral-300 px-4 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100"
+                    >
+                      新規登録
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <p className="mt-2 text-sm text-neutral-700">
+                  {userName}（{userEmail}）でログイン中です
+                </p>
+              )}
+            </div>
 
             <div className="mt-4">
               <div className="flex items-center gap-3">
@@ -1742,10 +1933,7 @@ export function DashboardClient({
           </p>
         )}
         {notice && (
-          <p
-            id="notice-bar"
-            className="mt-4 flex scroll-mt-4 items-start justify-between gap-3 rounded-xl bg-emerald-50 px-4 py-2 text-sm text-emerald-700"
-          >
+          <p className="mt-4 flex items-start justify-between gap-3 rounded-xl bg-emerald-50 px-4 py-2 text-sm text-emerald-700">
             <span>{notice}</span>
             <button
               onClick={() => setNotice(null)}
@@ -2293,6 +2481,33 @@ export function DashboardClient({
                 ? `今月の収入が ${yen(celebration.amount)} を超えました`
                 : `${celebration.days}日連続で記録できました。この調子！`}
             </p>
+          </div>
+        </div>
+      )}
+
+      {/* 複製完了ログ（画面の前に表示、OKで閉じる） */}
+      {duplicateLog && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label="複製完了"
+          onClick={() => setDuplicateLog(null)}
+        >
+          <div
+            className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p className="text-sm leading-relaxed text-neutral-800">
+              {duplicateLog}
+            </p>
+            <button
+              onClick={() => setDuplicateLog(null)}
+              className="mt-5 w-full rounded-full bg-neutral-900 py-2.5 text-sm text-white hover:bg-neutral-600"
+              autoFocus
+            >
+              OK
+            </button>
           </div>
         </div>
       )}
