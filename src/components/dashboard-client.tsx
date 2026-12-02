@@ -2104,8 +2104,13 @@ export function DashboardClient({
             </div>
           )}
           <h2 className="text-sm font-medium text-neutral-700">
-            {editingId ? "記録を編集" : "記録を追加"}
+            {editingId ? "記録を編集中（一覧の中で編集できます）" : "記録を追加"}
           </h2>
+          {editingId && (
+            <p className="mt-2 text-xs text-neutral-500">
+              上に戻らなくて大丈夫です。編集したい記録の欄が、その場で入力欄に変わっています。
+            </p>
+          )}
 
           {chips.length > 0 && !editingId && (
             <div className="mt-3 flex flex-wrap gap-2">
@@ -2141,6 +2146,7 @@ export function DashboardClient({
             </div>
           )}
 
+          {!editingId && (
           <form
             onSubmit={handleSubmit}
             className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3"
@@ -2266,6 +2272,7 @@ export function DashboardClient({
                 ))}
             </div>
           </form>
+          )}
         </section>
 
         {/* 一覧 */}
@@ -2344,6 +2351,119 @@ export function DashboardClient({
             <ul className="mt-3 divide-y divide-neutral-200">
               {filteredTransactions.map((tx) => (
                 <li key={tx.id} className="py-3">
+                  {editingId === tx.id ? (
+                    /* その場で編集：上部のフォームまで戻らず、この欄の中で直接直せる */
+                    <form
+                      onSubmit={handleSubmit}
+                      className="grid grid-cols-2 gap-3"
+                    >
+                      <label className="block">
+                        <span className="mb-1 block text-xs text-neutral-500">
+                          種別
+                        </span>
+                        <select
+                          className={inputClass}
+                          value={type}
+                          onChange={(e) => {
+                            const next = e.target.value as
+                              | "income"
+                              | "expense";
+                            setType(next);
+                            setCategory(
+                              next === "expense"
+                                ? EXPENSE_CATEGORIES[0]
+                                : INCOME_CATEGORIES[0],
+                            );
+                          }}
+                        >
+                          <option value="expense">支出</option>
+                          <option value="income">収入</option>
+                        </select>
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block text-xs text-neutral-500">
+                          金額（円）
+                        </span>
+                        <input
+                          className={inputClass}
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          step={1}
+                          value={amount}
+                          onChange={(e) => setAmount(e.target.value)}
+                          required
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block text-xs text-neutral-500">
+                          カテゴリ
+                        </span>
+                        <select
+                          className={inputClass}
+                          value={category}
+                          onChange={(e) => setCategory(e.target.value)}
+                        >
+                          {categories.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block text-xs text-neutral-500">
+                          日付
+                        </span>
+                        <input
+                          className={inputClass}
+                          type="date"
+                          value={date}
+                          onChange={(e) => setDate(e.target.value)}
+                          required
+                        />
+                      </label>
+                      <label className="col-span-2 block">
+                        <span className="mb-1 block text-xs text-neutral-500">
+                          メモ（任意）
+                        </span>
+                        <input
+                          className={inputClass}
+                          value={memo}
+                          onChange={(e) => setMemo(e.target.value)}
+                          maxLength={200}
+                        />
+                      </label>
+                      <label className="col-span-2 block">
+                        <span className="mb-1 block text-xs text-neutral-500">
+                          タグ（任意・カンマ区切り）
+                        </span>
+                        <input
+                          className={inputClass}
+                          value={tagsInput}
+                          onChange={(e) => setTagsInput(e.target.value)}
+                          maxLength={200}
+                        />
+                      </label>
+                      <div className="col-span-2 flex flex-wrap gap-2">
+                        <button
+                          type="submit"
+                          disabled={submitting}
+                          className="rounded-full bg-neutral-900 px-5 py-2 text-sm font-medium text-white hover:bg-neutral-600 disabled:opacity-50"
+                        >
+                          {submitting ? "保存中…" : "保存する"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={resetForm}
+                          className="rounded-full border border-neutral-300 bg-white px-5 py-2 text-sm text-neutral-600 hover:bg-neutral-100"
+                        >
+                          キャンセル
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <>
                   {/* 上段：種別・内容・金額（文字サイズを変えても崩れないよう操作ボタンと分離） */}
                   <div className="flex items-center gap-3">
                     <span
@@ -2415,6 +2535,8 @@ export function DashboardClient({
                       削除
                     </button>
                   </div>
+                    </>
+                  )}
                 </li>
               ))}
             </ul>
