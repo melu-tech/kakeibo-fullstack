@@ -1212,6 +1212,12 @@ export function DashboardClient({
         `同じ内容を今日（${today()}）の日付で追加しました：${tx.category} ${yen(tx.amount)}`,
       );
       await load();
+      // ログ（お知らせ）は画面上部に出るので、押した人に見えるようスクロールして示す
+      requestAnimationFrame(() => {
+        document
+          .getElementById("notice-bar")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
     } catch {
       triggerErrorFx();
       setError("複製に失敗しました");
@@ -1736,7 +1742,10 @@ export function DashboardClient({
           </p>
         )}
         {notice && (
-          <p className="mt-4 flex items-start justify-between gap-3 rounded-xl bg-emerald-50 px-4 py-2 text-sm text-emerald-700">
+          <p
+            id="notice-bar"
+            className="mt-4 flex scroll-mt-4 items-start justify-between gap-3 rounded-xl bg-emerald-50 px-4 py-2 text-sm text-emerald-700"
+          >
             <span>{notice}</span>
             <button
               onClick={() => setNotice(null)}
@@ -1804,7 +1813,7 @@ export function DashboardClient({
             }}
           />
           <p className="mt-4 text-xs leading-relaxed text-neutral-600">
-            カテゴリ名を押すと、そのカテゴリの記録だけを下の一覧で見られます（何にいくら使ったかの明細）。
+            カテゴリ名を押すと、そのカテゴリの記録だけを下の一覧で見られます。
           </p>
         </section>
 
