@@ -75,6 +75,8 @@ export const transactions = sqliteTable("transactions", {
   amount: integer("amount").notNull(),
   category: text("category").notNull(),
   memo: text("memo"),
+  /** タグ（カンマ区切りで複数可。メモとは別に付け、後から探すために使う） */
+  tags: text("tags"),
   /** 取引日 YYYY-MM-DD */
   date: text("date").notNull(),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
