@@ -162,6 +162,14 @@ function loadBuffer(kind: SoundKind): Promise<AudioBuffer | null> {
 function playViaWebAudio(kind: SoundKind): boolean {
   const c = ensureCtx();
   if (!c) return false;
+  // iOS では AudioContext が suspended のまま start() しても音が出ず、
+  // 「再生できたつもり」になってしまう。running でない場合は
+  // resume を試した上で、今回分はフォールバック再生に任せる。
+  if (c.state !== "running") {
+    void c.resume().catch(() => {});
+    void loadBuffer(kind);
+    return false;
+  }
   const buf = buffers[kind];
   if (!buf) {
     // まだ読み込めていない場合は読み込みを開始し、今回分は
