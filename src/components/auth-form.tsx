@@ -316,6 +316,15 @@ export function AuthForm({
         )}
       </p>
 
+      <p className="mt-3 text-center text-sm text-neutral-500">
+        <Link href="/dashboard" className="text-neutral-900 underline">
+          ログインせずに使う
+        </Link>
+        <span className="mt-1 block text-xs text-neutral-400">
+          記録はこの端末に保存されます
+        </span>
+      </p>
+
       <p className="mt-3 text-center text-xs text-neutral-400">
         <Link href="/privacy" className="underline">
           プライバシーポリシー
