@@ -46,9 +46,21 @@ export async function PUT(request: Request, ctx: RouteContext) {
     );
   }
 
+  // タグは「キーが送られてきたらその値で更新（nullなら全消し）」、
+  // キー自体が無いときだけ変更しない。?? undefined だと null で消せないため。
+  const hasTagsKey =
+    typeof body === "object" &&
+    body !== null &&
+    Object.prototype.hasOwnProperty.call(body, "tags");
+
   const [row] = await db
     .update(transactions)
-    .set({ ...parsed.data, memo: parsed.data.memo ?? undefined, updatedAt: new Date() })
+    .set({
+      ...parsed.data,
+      memo: parsed.data.memo ?? undefined,
+      tags: hasTagsKey ? (parsed.data.tags ?? null) : undefined,
+      updatedAt: new Date(),
+    })
     .where(
       and(
         eq(transactions.id, id),
