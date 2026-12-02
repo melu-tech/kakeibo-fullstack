@@ -1144,6 +1144,15 @@ main .text-neutral-500 {
 [data-theme="yoru"] .text-neutral-900 {
   color: #f9fafb;
 }
+[data-theme="yoru"] .text-neutral-800 {
+  color: #f3f4f6;
+}
+[data-theme="yoru"] .hover\:text-neutral-950:hover {
+  color: #ffffff;
+}
+[data-theme="yoru"] .decoration-neutral-300 {
+  text-decoration-color: #6b7280;
+}
 [data-theme="yoru"] .text-neutral-700 {
   color: #e5e7eb;
 }
