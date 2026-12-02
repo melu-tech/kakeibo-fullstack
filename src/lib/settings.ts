@@ -12,7 +12,9 @@ export type FontFamilyKey = "gothic" | "maru" | "mincho" | "tegaki" | "mono";
 
 export type AppSettings = {
   soundEnabled: boolean;
-  volume: number; // 0〜1
+  volume: number; // 0〜1（旧・共通音量。収入/支出を分けた後も移行用に残す）
+  incomeVolume: number; // 0〜1（収入の音の音量）
+  expenseVolume: number; // 0〜1（支出の音の音量）
   fontSize: number; // html の font-size (px)
   fontFamily: FontFamilyKey;
   bgTheme: BgTheme;
@@ -25,6 +27,8 @@ export type AppSettings = {
 export const DEFAULT_SETTINGS: AppSettings = {
   soundEnabled: true,
   volume: 0.8,
+  incomeVolume: 0.8,
+  expenseVolume: 0.8,
   fontSize: 16,
   fontFamily: "tegaki",
   bgTheme: "standard",
@@ -50,6 +54,11 @@ export function loadSettings(): AppSettings {
     if (!Array.isArray(parsed.customIncomeCategories))
       parsed.customIncomeCategories = [];
     if (!Array.isArray(parsed.hiddenNames)) parsed.hiddenNames = [];
+    // 収入/支出の音量が無い旧設定は、共通音量を引き継ぐ
+    if (typeof parsed.incomeVolume !== "number")
+      parsed.incomeVolume = parsed.volume;
+    if (typeof parsed.expenseVolume !== "number")
+      parsed.expenseVolume = parsed.volume;
     return parsed;
   } catch {
     return DEFAULT_SETTINGS;

@@ -5,9 +5,13 @@
 // 音源ファイル自体のラウドネスを実測して揃えた
 // （収入 -24.1 LUFS / 支出 -15.4 LUFS だったので、支出を -8.8dB、
 //   ファンファーレを -3.8dB 下げて全て約 -24 LUFS に正規化済み）。
-// その上で、再生のたびに「設定音量 × 種類ごとの補正」を
-// その場で設定してから鳴らす。これにより設定画面の試聴と
-// 実際の入力時の音量が必ず同じになる。
+//
+// 再生方式（2026-12-02 追加対応）:
+// iOS Safari では HTMLAudioElement の volume プロパティが効かない
+// （端末の物理音量に固定される）ため、音量バーが反映されなかった。
+// Web Audio API の GainNode 経由で再生することで、iOS でも
+// バーの位置どおりに音量が上下するようにした。
+// Web Audio が使えない環境では HTMLAudio にフォールバックする。
 type SoundKind = "income" | "expense" | "error" | "fanfare";
 
 const SOURCES: Record<SoundKind, string> = {
@@ -25,111 +29,171 @@ const GAINS: Record<SoundKind, number> = {
   fanfare: 1,
 };
 
-let audios: Record<SoundKind, HTMLAudioElement> | null = null;
-// 種類ごとの「本番再生した時刻」。unlock の復元処理が本番音を止めないための判定に使う
-const lastRealPlayAt: Record<SoundKind, number> = {
-  income: 0,
-  expense: 0,
-  error: 0,
-  fanfare: 0,
+// 音量は収入と支出で別々に持つ（エラー音は支出、ファンファーレは収入に合わせる）
+let config = {
+  enabled: true,
+  volumes: { income: 0.8, expense: 0.8 } as Record<SoundKind, number>,
 };
-let unlocked = false;
-let config = { enabled: true, volume: 0.8 };
+
+function baseVolume(kind: SoundKind): number {
+  if (kind === "income" || kind === "fanfare") return config.volumes.income;
+  return config.volumes.expense;
+}
 
 function effectiveVolume(kind: SoundKind): number {
-  return Math.min(1, Math.max(0, config.volume * GAINS[kind]));
+  return Math.min(1, Math.max(0, baseVolume(kind) * GAINS[kind]));
 }
 
 // 設定画面から効果音のオン/オフと音量を反映する
-export function setSoundConfig(next: { enabled: boolean; volume: number }) {
-  config = next;
-  if (audios) {
-    (Object.keys(audios) as SoundKind[]).forEach((kind) => {
-      audios![kind].volume = effectiveVolume(kind);
+export function setSoundConfig(next: {
+  enabled: boolean;
+  incomeVolume: number;
+  expenseVolume: number;
+}) {
+  config = {
+    enabled: next.enabled,
+    volumes: {
+      income: next.incomeVolume,
+      expense: next.expenseVolume,
+      error: next.expenseVolume,
+      fanfare: next.incomeVolume,
+    },
+  };
+  // フォールバック用 Audio 要素にも反映しておく
+  if (fallbackAudios) {
+    (Object.keys(fallbackAudios) as SoundKind[]).forEach((kind) => {
+      fallbackAudios![kind].volume = effectiveVolume(kind);
     });
   }
 }
 
-function ensure(): Record<SoundKind, HTMLAudioElement> | null {
+// ---- Web Audio 本体 ----
+let ctx: AudioContext | null = null;
+let buffers: Partial<Record<SoundKind, AudioBuffer>> = {};
+let loading: Partial<Record<SoundKind, Promise<AudioBuffer | null>>> = {};
+
+function ensureCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
-  if (!audios) {
-    audios = {
+  if (!ctx) {
+    const AC =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AC) return null;
+    try {
+      ctx = new AC();
+    } catch {
+      return null;
+    }
+  }
+  if (ctx.state === "suspended") void ctx.resume().catch(() => {});
+  return ctx;
+}
+
+function loadBuffer(kind: SoundKind): Promise<AudioBuffer | null> {
+  const c = ensureCtx();
+  if (!c) return Promise.resolve(null);
+  if (buffers[kind]) return Promise.resolve(buffers[kind]!);
+  if (!loading[kind]) {
+    loading[kind] = fetch(SOURCES[kind])
+      .then((r) => r.arrayBuffer())
+      .then((ab) => c.decodeAudioData(ab))
+      .then((buf) => {
+        buffers[kind] = buf;
+        return buf;
+      })
+      .catch(() => null);
+  }
+  return loading[kind]!;
+}
+
+function playViaWebAudio(kind: SoundKind): boolean {
+  const c = ensureCtx();
+  if (!c) return false;
+  const buf = buffers[kind];
+  if (!buf) {
+    // 初回は読み込み完了後に鳴らす（取りこぼし防止）
+    void loadBuffer(kind).then((b) => {
+      if (b) playViaWebAudio(kind);
+    });
+    return true;
+  }
+  try {
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const gain = c.createGain();
+    // 再生のたびに現在の設定音量を GainNode に反映する（バー連動）
+    gain.gain.value = effectiveVolume(kind);
+    src.connect(gain);
+    gain.connect(c.destination);
+    src.start();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// ---- HTMLAudio フォールバック（Web Audio が使えない環境用） ----
+let fallbackAudios: Record<SoundKind, HTMLAudioElement> | null = null;
+
+function ensureFallback(): Record<SoundKind, HTMLAudioElement> | null {
+  if (typeof window === "undefined") return null;
+  if (!fallbackAudios) {
+    fallbackAudios = {
       income: new Audio(SOURCES.income),
       expense: new Audio(SOURCES.expense),
       error: new Audio(SOURCES.error),
       fanfare: new Audio(SOURCES.fanfare),
     };
-    for (const a of Object.values(audios)) {
+    (Object.keys(fallbackAudios) as SoundKind[]).forEach((kind) => {
+      const a = fallbackAudios![kind];
       a.preload = "auto";
-      a.volume = config.volume;
+      a.volume = effectiveVolume(kind);
       a.load();
-    }
+    });
   }
-  return audios;
+  return fallbackAudios;
 }
 
-// ブラウザの自動再生制限を外すため、最初の操作で解放しておく。
-// 解放のための再生は必ずミュート＋音量0で行う（音が鳴らないように）
+function playViaFallback(kind: SoundKind) {
+  const a = ensureFallback();
+  if (!a) return;
+  const el = a[kind];
+  try {
+    el.muted = false;
+    el.volume = effectiveVolume(kind);
+    el.currentTime = 0;
+    void el.play().catch(() => {});
+  } catch {
+    // 再生できない環境では何もしない
+  }
+}
+
+function play(kind: SoundKind) {
+  if (!playViaWebAudio(kind)) playViaFallback(kind);
+}
+
+// ブラウザの自動再生制限を外すため、最初の操作で AudioContext を
+// 作って resume し、音源も先読みしておく
 export function unlockSounds() {
-  const a = ensure();
-  if (!a || unlocked) return;
-  unlocked = true;
-  const unlockStartedAt = Date.now();
-  (Object.keys(a) as SoundKind[]).forEach((kind) => {
-    const el = a[kind];
-    el.muted = true;
-    el.volume = 0;
-    el.play()
-      .then(() => {
-        el.muted = false;
-        el.volume = effectiveVolume(kind);
-        // unlock 開始後に本番再生が始まっていたら、その音は止めない
-        // （復元側の pause が本番音を途中で切って「試聴と音量・鳴り方が違う」
-        //   原因になっていたためのガード）
-        if (lastRealPlayAt[kind] < unlockStartedAt) {
-          el.pause();
-          el.currentTime = 0;
-        }
-      })
-      .catch(() => {
-        el.muted = false;
-        el.volume = effectiveVolume(kind);
-      });
+  const c = ensureCtx();
+  if (!c) {
+    ensureFallback();
+    return;
+  }
+  (Object.keys(SOURCES) as SoundKind[]).forEach((kind) => {
+    void loadBuffer(kind);
   });
 }
 
 export function playSound(kind: SoundKind) {
   if (!config.enabled) return;
-  const a = ensure();
-  if (!a) return;
-  const el = a[kind];
-  try {
-    lastRealPlayAt[kind] = Date.now();
-    // 再生直前に必ず現在の設定音量を反映する（試聴と本番で音量を一致させる）
-    el.muted = false;
-    el.volume = effectiveVolume(kind);
-    el.currentTime = 0;
-    void el.play().catch(() => {});
-  } catch {
-    // 再生できない環境では何もしない
-  }
+  play(kind);
 }
 
-// 設定画面の試聴専用：オン/オフ設定に関係なく、設定中の音量で鳴らす。
-// 収入と支出を別々に試聴できるようにして、音量差をその場で確認できる。
+// 設定画面の試聴専用：オン/オフ設定に関係なく、設定中の音量で鳴らす
 export function previewSound(kind: SoundKind) {
-  const a = ensure();
-  if (!a) return;
-  const el = a[kind];
-  try {
-    lastRealPlayAt[kind] = Date.now();
-    el.muted = false;
-    el.volume = effectiveVolume(kind);
-    el.currentTime = 0;
-    void el.play().catch(() => {});
-  } catch {
-    // 再生できない環境では何もしない
-  }
+  play(kind);
 }
 
 // 達成時のファンファーレ（専用音源を再生）
