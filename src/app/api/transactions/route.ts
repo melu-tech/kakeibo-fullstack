@@ -77,6 +77,7 @@ export async function POST(request: Request) {
       amount: parsed.data.amount,
       category: parsed.data.category,
       memo: parsed.data.memo ?? null,
+      tags: parsed.data.tags ?? null,
       date: parsed.data.date,
       createdAt: now,
       updatedAt: now,
