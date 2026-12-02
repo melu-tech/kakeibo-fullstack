@@ -507,6 +507,208 @@ a {
   }
 }
 
+/* 夏：太陽とビーチ */
+.sun {
+  position: absolute;
+  top: 3.5%;
+  right: 5.5%;
+  width: 104px;
+  height: 104px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #ffffff 0%, #fffbe8 34%, #ffef9f 62%, #ffd43b 100%);
+  box-shadow:
+    0 0 60px 30px rgba(255, 236, 160, 0.85),
+    0 0 160px 90px rgba(255, 214, 64, 0.45),
+    0 0 300px 160px rgba(255, 224, 102, 0.25);
+  animation: sun-pulse 6s ease-in-out infinite alternate;
+}
+
+.sun-rays {
+  position: absolute;
+  top: calc(3.5% - 78px);
+  right: calc(5.5% - 78px);
+  width: 260px;
+  height: 260px;
+  border-radius: 9999px;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 214, 64, 0.5) 0deg 10deg,
+    transparent 10deg 24deg
+  );
+  -webkit-mask-image: radial-gradient(circle, #000 26%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 26%, transparent 68%);
+  animation: sun-spin 46s linear infinite;
+}
+
+@keyframes sun-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sun-pulse {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.05);
+  }
+}
+
+.sea {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 15vh;
+  width: 100%;
+  height: 205px;
+}
+
+.wave-a {
+  animation: wave-slide 8s ease-in-out infinite alternate;
+}
+
+.wave-b {
+  animation: wave-slide 12s ease-in-out infinite alternate-reverse;
+}
+
+/* 潮の満ち引き：波打ち際がゆっくり前後する */
+.tide {
+  animation: tide-move 9s ease-in-out infinite alternate;
+}
+
+@keyframes tide-move {
+  from {
+    transform: translateY(7px);
+  }
+  to {
+    transform: translateY(-9px);
+  }
+}
+
+/* 波のしぶき（ざっぱーん） */
+.splash-d {
+  opacity: 0;
+  animation: splash-pop 5.2s ease-out infinite;
+}
+
+@keyframes splash-pop {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  4% {
+    opacity: 0.95;
+  }
+  17% {
+    transform: translate(var(--dx, 0px), var(--dy, -24px));
+    opacity: 0;
+  }
+  100% {
+    transform: translate(var(--dx, 0px), var(--dy, -24px));
+    opacity: 0;
+  }
+}
+
+.splash-base {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: splash-base-pop 5.2s ease-out infinite;
+}
+
+@keyframes splash-base-pop {
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  5% {
+    opacity: 0.85;
+  }
+  18% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+
+@keyframes wave-slide {
+  from {
+    transform: translateX(-16px);
+  }
+  to {
+    transform: translateX(16px);
+  }
+}
+
+/* 秋：紅葉が舞う＋お寺 */
+.leaf {
+  position: absolute;
+  top: -4%;
+  opacity: 0;
+  animation: petal-fall linear infinite;
+}
+
+.temple {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 210px;
+}
+
+/* 冬：雪＋白川郷みたいな景色 */
+.snow {
+  position: absolute;
+  top: -3%;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    #ffffff 52%,
+    rgba(165, 205, 245, 0.9) 78%,
+    rgba(125, 180, 235, 0.55) 100%
+  );
+  box-shadow: 0 0 5px rgba(120, 170, 225, 0.5);
+  opacity: 0;
+  animation: snow-fall linear infinite;
+}
+
+@keyframes snow-fall {
+  0% {
+    transform: translate3d(0, -3vh, 0);
+    opacity: 0;
+  }
+  8% {
+    opacity: var(--so, 0.9);
+  }
+  50% {
+    transform: translate3d(2.6vw, 52vh, 0);
+  }
+  96% {
+    opacity: var(--so, 0.9);
+  }
+  100% {
+    transform: translate3d(-1.8vw, 105vh, 0);
+    opacity: 0;
+  }
+}
+
+.winter-scene {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 210px;
+}
+
 /* クリック時の小さな演出レイヤー */
 .burst-layer {
   position: fixed;
@@ -688,305 +890,6 @@ a {
   }
 }
 
-.burst-dot {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  margin: -4px 0 0 -4px;
-  border-radius: 9999px;
-  background: #f59e0b;
-  opacity: 0;
-  animation: burst-dot-fly 1.1s ease-out forwards;
-}
-
-@keyframes burst-dot-fly {
-  0% {
-    transform: translate(0, 0) scale(1);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(var(--dx), var(--dy)) scale(0.3);
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .burst-layer {
-    display: none;
-  }
-}
-
-/* ログイン／登録ページの装飾 */
-.auth-page {
-  position: relative;
-  min-height: 100dvh;
-  overflow: hidden;
-  background: linear-gradient(
-    160deg,
-    #fff5f7 0%,
-    #ffeef3 30%,
-    #e0efff 68%,
-    #e4f6ec 100%
-  );
-}
-
-.auth-decor {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.auth-blob {
-  position: absolute;
-  border-radius: 9999px;
-  filter: blur(52px);
-  opacity: 0.55;
-  animation: blob-float 13s ease-in-out infinite alternate;
-}
-
-@keyframes blob-float {
-  from {
-    transform: translate(0, 0) scale(1);
-  }
-  to {
-    transform: translate(26px, 20px) scale(1.08);
-  }
-}
-
-.auth-title {
-  background: linear-gradient(90deg, #ec4899, #8b5cf6, #3b82f6);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.auth-card {
-  animation: auth-card-in 0.55s cubic-bezier(0.22, 0.9, 0.3, 1) both;
-}
-
-@keyframes auth-card-in {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .auth-blob,
-  .auth-card {
-    animation: none;
-  }
-  .auth-decor .petal {
-    display: none;
-  }
-}
-
-/* カードの白は半透明にして、背景の装飾を透かして見せる */
-main .bg-white {
-  background-color: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-}
-
-/* 背景テーマ「よる」のときのダーク配色上書き */
-[data-theme="yoru"] .bg-white {
-  background-color: rgba(31, 41, 55, 0.78);
-}
-[data-theme="yoru"] .text-neutral-900 {
-  color: #f9fafb;
-}
-[data-theme="yoru"] .text-neutral-700 {
-  color: #e5e7eb;
-}
-[data-theme="yoru"] .text-neutral-600 {
-  color: #d1d5db;
-}
-[data-theme="yoru"] .text-neutral-500 {
-  color: #9ca3af;
-}
-[data-theme="yoru"] .text-neutral-400 {
-  color: #6b7280;
-}
-[data-theme="yoru"] .border-neutral-300 {
-  border-color: #4b5563;
-}
-[data-theme="yoru"] .divide-neutral-100 > * + * {
-  border-color: #374151;
-}
-[data-theme="yoru"] .bg-red-50 {
-  background-color: rgba(239, 68, 68, 0.15);
-}
-[data-theme="yoru"] .bg-emerald-50 {
-  background-color: rgba(16, 185, 129, 0.15);
-}
-[data-theme="yoru"] input,
-[data-theme="yoru"] select {
-  background-color: #1f2937;
-  color: #f9fafb;
-}
-[data-theme="yoru"] .fill-neutral-900 {
-  fill: #f9fafb;
-}
-[data-theme="yoru"] .fill-neutral-500 {
-  fill: #9ca3af;
-}
-/* 夏：太陽と海の波 */
-.sun {
-  position: absolute;
-  top: 3.5%;
-  right: 5.5%;
-  width: 104px;
-  height: 104px;
-  border-radius: 9999px;
-  background: radial-gradient(circle, #ffffff 0%, #fffbe8 34%, #ffef9f 62%, #ffd43b 100%);
-  box-shadow:
-    0 0 60px 30px rgba(255, 236, 160, 0.85),
-    0 0 160px 90px rgba(255, 214, 64, 0.45),
-    0 0 300px 160px rgba(255, 224, 102, 0.25);
-  animation: sun-pulse 6s ease-in-out infinite alternate;
-}
-
-@keyframes sun-pulse {
-  from {
-    transform: scale(1);
-    
-  }
-  to {
-    transform: scale(1.05);
-  }
-}
-
-.sea {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 15vh;
-  width: 100%;
-  height: 205px;
-}
-
-.wave-a {
-  animation: wave-slide 8s ease-in-out infinite alternate;
-}
-
-.wave-b {
-  animation: wave-slide 12s ease-in-out infinite alternate-reverse;
-}
-
-@keyframes wave-slide {
-  from {
-    transform: translateX(-16px);
-  }
-  to {
-    transform: translateX(16px);
-  }
-}
-
-/* 秋：紅葉が舞う＋お寺 */
-.leaf {
-  position: absolute;
-  top: -4%;
-  opacity: 0;
-  animation: petal-fall linear infinite;
-}
-
-.temple {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100%;
-  height: 210px;
-}
-
-/* 冬：雪＋白川郷みたいな景色 */
-.snow {
-  position: absolute;
-  top: -3%;
-  border-radius: 9999px;
-  background: radial-gradient(
-    circle,
-    #ffffff 52%,
-    rgba(165, 205, 245, 0.9) 78%,
-    rgba(125, 180, 235, 0.55) 100%
-  );
-  box-shadow: 0 0 5px rgba(120, 170, 225, 0.5);
-  opacity: 0;
-  animation: snow-fall linear infinite;
-}
-
-@keyframes snow-fall {
-  0% {
-    transform: translate3d(0, -3vh, 0);
-    opacity: 0;
-  }
-  8% {
-    opacity: var(--so, 0.9);
-  }
-  50% {
-    transform: translate3d(2.6vw, 52vh, 0);
-  }
-  96% {
-    opacity: var(--so, 0.9);
-  }
-  100% {
-    transform: translate3d(-1.8vw, 105vh, 0);
-    opacity: 0;
-  }
-}
-
-.winter-scene {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100%;
-  height: 210px;
-}
-/* 半透明カードの上でも文字がくっきり読めるよう、補助テキストを濃くする */
-main .text-slate-400 {
-  color: #5b6b80;
-}
-
-main .text-slate-500 {
-  color: #42546a;
-}
-
-[data-theme="yoru"] .text-slate-400 {
-  color: #9ca3af;
-}
-
-.sun-rays {
-  position: absolute;
-  top: calc(3.5% - 78px);
-  right: calc(5.5% - 78px);
-  width: 260px;
-  height: 260px;
-  border-radius: 9999px;
-  background: repeating-conic-gradient(
-    from 0deg,
-    rgba(255, 214, 64, 0.5) 0deg 10deg,
-    transparent 10deg 24deg
-  );
-  -webkit-mask-image: radial-gradient(circle, #000 26%, transparent 68%);
-  mask-image: radial-gradient(circle, #000 26%, transparent 68%);
-  animation: sun-spin 46s linear infinite;
-}
-
-@keyframes sun-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 /* よるのクリック演出：弧を描く流れ星＋キラーン */
 .arc-wrap {
   position: absolute;
@@ -1099,67 +1002,182 @@ main .text-slate-500 {
     opacity: 0;
   }
 }
-/* 潮の満ち引き：波打ち際がゆっくり前後する */
-.tide {
-  animation: tide-move 9s ease-in-out infinite alternate;
+
+.burst-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 9999px;
+  background: #f59e0b;
+  opacity: 0;
+  animation: burst-dot-fly 1.1s ease-out forwards;
 }
 
-@keyframes tide-move {
+@keyframes burst-dot-fly {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) scale(0.3);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .burst-layer {
+    display: none;
+  }
+}
+
+/* ログイン／登録ページの装飾 */
+.auth-page {
+  position: relative;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: linear-gradient(
+    160deg,
+    #fff5f7 0%,
+    #ffeef3 30%,
+    #e0efff 68%,
+    #e4f6ec 100%
+  );
+}
+
+.auth-decor {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.auth-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(52px);
+  opacity: 0.55;
+  animation: blob-float 13s ease-in-out infinite alternate;
+}
+
+@keyframes blob-float {
   from {
-    transform: translateY(7px);
+    transform: translate(0, 0) scale(1);
   }
   to {
-    transform: translateY(-9px);
+    transform: translate(26px, 20px) scale(1.08);
   }
 }
 
-/* 波のしぶき（ざっぱーん） */
-.splash-d {
-  opacity: 0;
-  animation: splash-pop 5.2s ease-out infinite;
+.auth-title {
+  background: linear-gradient(90deg, #ec4899, #8b5cf6, #3b82f6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
-@keyframes splash-pop {
-  0% {
-    transform: translate(0, 0);
+.auth-card {
+  animation: auth-card-in 0.55s cubic-bezier(0.22, 0.9, 0.3, 1) both;
+}
+
+@keyframes auth-card-in {
+  from {
     opacity: 0;
+    transform: translateY(16px) scale(0.98);
   }
-  4% {
-    opacity: 0.95;
-  }
-  17% {
-    transform: translate(var(--dx, 0px), var(--dy, -24px));
-    opacity: 0;
-  }
-  100% {
-    transform: translate(var(--dx, 0px), var(--dy, -24px));
-    opacity: 0;
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
-.splash-base {
-  opacity: 0;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: splash-base-pop 5.2s ease-out infinite;
+@media (prefers-reduced-motion: reduce) {
+  .auth-blob,
+  .auth-card {
+    animation: none;
+  }
+  .auth-decor .petal {
+    display: none;
+  }
 }
 
-@keyframes splash-base-pop {
-  0% {
-    transform: scale(0.5);
-    opacity: 0;
-  }
-  5% {
-    opacity: 0.85;
-  }
-  18% {
-    transform: scale(1.25);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(1.25);
-    opacity: 0;
-  }
+/* カードの地はほぼ不透明（94%）にして、背景の装飾はカードの外で楽しむ。
+   以前は70%で背景が透け、テーマによっては文字とのコントラストが弱く
+   読みづらいというフィードバックがあったため（2026-12-02）。
+   背景デザイン自体はそのまま残し、文字の後ろの色をしっかり持たせる。 */
+main .bg-white {
+  background-color: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* 補助テキストも一段濃くして、どのテーマでも読めるコントラストにする */
+main .text-slate-400 {
+  color: #5b6b80;
+}
+
+main .text-slate-500 {
+  color: #42546a;
+}
+
+main .text-neutral-400 {
+  color: #4b5563;
+}
+
+main .text-neutral-500 {
+  color: #374151;
+}
+
+/* 背景の上に直接置かれる見出し・補足も濃くする（よるテーマは後段で上書き） */
+[data-theme]:not([data-theme="yoru"]) main {
+  color: #111827;
+}
+
+[data-theme="yoru"] .text-slate-400 {
+  color: #9ca3af;
+}
+
+/* 背景テーマ「よる」のときのダーク配色上書き */
+[data-theme="yoru"] .bg-white {
+  background-color: rgba(31, 41, 55, 0.92);
+}
+[data-theme="yoru"] .text-neutral-900 {
+  color: #f9fafb;
+}
+[data-theme="yoru"] .text-neutral-700 {
+  color: #e5e7eb;
+}
+[data-theme="yoru"] .text-neutral-600 {
+  color: #d1d5db;
+}
+[data-theme="yoru"] .text-neutral-500 {
+  color: #9ca3af;
+}
+[data-theme="yoru"] .text-neutral-400 {
+  color: #6b7280;
+}
+[data-theme="yoru"] .border-neutral-300 {
+  border-color: #4b5563;
+}
+[data-theme="yoru"] .divide-neutral-100 > * + * {
+  border-color: #374151;
+}
+[data-theme="yoru"] .bg-red-50 {
+  background-color: rgba(239, 68, 68, 0.15);
+}
+[data-theme="yoru"] .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.15);
+}
+[data-theme="yoru"] input,
+[data-theme="yoru"] select {
+  background-color: #1f2937;
+  color: #f9fafb;
+}
+[data-theme="yoru"] .fill-neutral-900 {
+  fill: #f9fafb;
+}
+[data-theme="yoru"] .fill-neutral-500 {
+  fill: #9ca3af;
 }
 
 /* ロード画面（粋に） */
@@ -1306,20 +1324,6 @@ main .text-slate-500 {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .loader-coin,
-  .loader-shadow,
-  .loader-dot {
-    animation: none;
-  }
-}
-
-
-
-
-
-
-
 /* よる：継承される文字色ごと白くする（見出し・メモ・金額など色指定のない文字対策） */
 [data-theme="yoru"] {
   color: #f3f4f6;
@@ -1336,6 +1340,7 @@ main .text-slate-500 {
 [data-theme="yoru"] .hover\:bg-neutral-100:hover {
   background-color: rgba(255, 255, 255, 0.16);
 }
+
 /* 太陽のハロー（眩しい光） */
 .sun::after {
   content: "";
@@ -1474,12 +1479,12 @@ main .text-slate-500 {
 
 /* 夏：持ち上げたビーチの下を砂色でつなぐ帯 */
 .sand-strip {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 15.5vh;
-    background: linear-gradient(180deg, #f7dfa0 0%, #f3d489 100%);
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 15.5vh;
+  background: linear-gradient(180deg, #f7dfa0 0%, #f3d489 100%);
 }
 
 /* 収入の集まるエフェクト：コインが周りから真ん中へ集まってくる */
