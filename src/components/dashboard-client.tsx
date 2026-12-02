@@ -1295,7 +1295,7 @@ export function DashboardClient({
     }
   }
 
-  // 「今日で複製」：同じ内容を今日の日付で1件追加する
+  // 「今日も同じ内容で記録」：同じ内容を今日の日付で1件追加する
   async function handleDuplicate(tx: Tx) {
     try {
       const body = {
@@ -2391,21 +2391,21 @@ export function DashboardClient({
                   </span>
                   <button
                     onClick={() => startEdit(tx)}
-                    className="text-xs text-neutral-500 underline hover:text-neutral-900"
+                    className="text-xs text-neutral-500 hover:text-neutral-900"
                   >
                     編集
                   </button>
                   <button
                     onClick={() => void handleDuplicate(tx)}
-                    className="text-xs whitespace-nowrap text-neutral-600 underline hover:text-neutral-900"
+                    className="text-xs whitespace-nowrap text-neutral-600 hover:text-neutral-900"
                     title="同じ内容を今日の日付で追加します"
-                    aria-label={`${tx.category}を今日の日付で複製`}
+                    aria-label={`${tx.category}を今日も同じ内容で記録`}
                   >
-                    今日で複製
+                    今日も同じ内容で記録
                   </button>
                   <button
                     onClick={() => handleDelete(tx.id)}
-                    className="text-xs text-red-500 underline hover:text-red-700"
+                    className="text-xs text-red-500 hover:text-red-700"
                   >
                     削除
                   </button>
