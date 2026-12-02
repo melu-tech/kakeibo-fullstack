@@ -956,7 +956,8 @@ export function DashboardClient({
     if (!settings) return;
     setSoundConfig({
       enabled: settings.soundEnabled,
-      volume: settings.volume,
+      incomeVolume: settings.incomeVolume,
+      expenseVolume: settings.expenseVolume,
     });
     document.documentElement.style.fontSize = `${settings.fontSize}px`;
     document.body.style.fontFamily = FONT_STACKS[settings.fontFamily];
@@ -1399,8 +1400,8 @@ export function DashboardClient({
             <h2 className="text-sm font-medium text-neutral-700">設定</h2>
 
             <div className="mt-4">
-              <p className="text-xs text-neutral-500">効果音</p>
-              <div className="mt-2 flex items-center gap-3">
+              <div className="flex items-center gap-3">
+                <p className="text-xs text-neutral-500">効果音</p>
                 <button
                   onClick={() =>
                     updateSettings({ soundEnabled: !settings.soundEnabled })
@@ -1413,23 +1414,50 @@ export function DashboardClient({
                 >
                   {settings.soundEnabled ? "オン" : "オフ"}
                 </button>
+              </div>
+              <div className="mt-3 flex items-center gap-3">
+                <span className="w-16 shrink-0 text-xs text-neutral-500">
+                  収入の音
+                </span>
                 <input
                   type="range"
                   min={0}
                   max={100}
-                  value={Math.round(settings.volume * 100)}
+                  value={Math.round(settings.incomeVolume * 100)}
                   onChange={(e) =>
-                    updateSettings({ volume: Number(e.target.value) / 100 })
+                    updateSettings({
+                      incomeVolume: Number(e.target.value) / 100,
+                    })
                   }
                   className="flex-1"
-                  aria-label="音量"
+                  aria-label="収入の音の音量"
                 />
                 <button
-                  onClick={() => {
-                    // 試聴は1ボタンで、収入→支出の順に続けて鳴らす
-                    previewSound("income");
-                    window.setTimeout(() => previewSound("expense"), 1200);
-                  }}
+                  onClick={() => previewSound("income")}
+                  className="rounded-full border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-100"
+                >
+                  試聴
+                </button>
+              </div>
+              <div className="mt-2 flex items-center gap-3">
+                <span className="w-16 shrink-0 text-xs text-neutral-500">
+                  支出の音
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={Math.round(settings.expenseVolume * 100)}
+                  onChange={(e) =>
+                    updateSettings({
+                      expenseVolume: Number(e.target.value) / 100,
+                    })
+                  }
+                  className="flex-1"
+                  aria-label="支出の音の音量"
+                />
+                <button
+                  onClick={() => previewSound("expense")}
                   className="rounded-full border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-100"
                 >
                   試聴
