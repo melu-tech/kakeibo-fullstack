@@ -26,10 +26,13 @@ export function CategoryDonut({
   data,
   label = "支出合計",
   emptyText = "この月の支出はまだありません",
+  onSelect,
 }: {
   data: Slice[];
   label?: string;
   emptyText?: string;
+  /** カテゴリ名を押したときに、そのカテゴリの明細へ案内する */
+  onSelect?: (category: string) => void;
 }) {
   const total = data.reduce((sum, d) => sum + d.total, 0);
   if (total === 0) {
@@ -102,7 +105,18 @@ export function CategoryDonut({
               className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
               style={{ background: COLORS[i % COLORS.length] }}
             />
-            <span className="flex-1 truncate">{d.category}</span>
+            {onSelect ? (
+              <button
+                type="button"
+                onClick={() => onSelect(d.category)}
+                className="flex-1 truncate text-left font-medium text-neutral-800 underline decoration-neutral-300 underline-offset-4 hover:text-neutral-950"
+                title={`${d.category}の明細を見る`}
+              >
+                {d.category}
+              </button>
+            ) : (
+              <span className="flex-1 truncate">{d.category}</span>
+            )}
             <span className="text-neutral-500">
               {Math.round((d.total / total) * 100)}%
             </span>

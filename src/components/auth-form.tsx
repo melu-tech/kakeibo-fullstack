@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { authClient, signIn, signUp } from "@/lib/auth-client";
+import { signIn, signUp } from "@/lib/auth-client";
 import type { SocialProviderId } from "@/lib/social";
 
 const SOCIAL_LABELS: Record<SocialProviderId, string> = {
@@ -148,11 +148,9 @@ function AuthDecor() {
 export function AuthForm({
   mode,
   socialProviders = [],
-  otpEnabled = false,
 }: {
   mode: "login" | "signup";
   socialProviders?: SocialProviderId[];
-  otpEnabled?: boolean;
 }) {
   const router = useRouter();
   const [name, setName] = useState("");
@@ -160,11 +158,6 @@ export function AuthForm({
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  // 新規登録後のメール認証コード確認ステップ
-  const [step, setStep] = useState<"info" | "code">("info");
-  const [otp, setOtp] = useState("");
-  const [verifying, setVerifying] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
 
   async function handleSocial(provider: SocialProviderId) {
     setError(null);
@@ -193,12 +186,8 @@ export function AuthForm({
         );
         return;
       }
-      // 新規登録＋OTP有効時は、その場で認証コード確認ステップへ
-      // （コードは登録と同時にメールへ自動送信されている）
-      if (isSignup && otpEnabled) {
-        setStep("code");
-        return;
-      }
+      // メール認証は行わないので、登録できたらそのままアプリへ入る
+      // （以前の認証コード画面が「登録できない」と誤解されて離脱の原因になった）
       router.push("/dashboard");
       router.refresh();
     } catch {
@@ -208,120 +197,8 @@ export function AuthForm({
     }
   }
 
-  async function handleVerifyOtp(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setNotice(null);
-    setVerifying(true);
-    try {
-      const result = await authClient.emailOtp.verifyEmail({ email, otp });
-      if (result.error) {
-        setError("コードが違うか、有効期限（5分）が切れています。");
-        return;
-      }
-      router.push("/dashboard");
-      router.refresh();
-    } catch {
-      setError("通信エラーが発生しました。もう一度お試しください。");
-    } finally {
-      setVerifying(false);
-    }
-  }
-
-  async function handleResendOtp() {
-    setError(null);
-    setNotice(null);
-    try {
-      const result = await authClient.emailOtp.sendVerificationOtp({
-        email,
-        type: "email-verification",
-      });
-      if (result.error) {
-        setError("コードの再送に失敗しました。少し待ってからお試しください。");
-        return;
-      }
-      setNotice("認証コードを再送しました。");
-    } catch {
-      setError("通信エラーが発生しました。もう一度お試しください。");
-    }
-  }
-
   const inputClass =
     "w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-900";
-
-  // 認証コード確認ステップ（新規登録の続き、その場で確認する）
-  if (isSignup && step === "code") {
-    return (
-      <div className="auth-page">
-        <AuthDecor />
-        <main className="relative z-[1] mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-16">
-        <h1 className="auth-title text-center text-3xl font-bold tracking-tight">
-          家計管理アプリ
-        </h1>
-        <p className="mt-2 text-center text-sm text-neutral-500">
-          メール認証
-        </p>
-
-        <form
-          onSubmit={handleVerifyOtp}
-          className="auth-card mt-8 space-y-4 rounded-[1.75rem] bg-white/70 p-6 shadow-xl ring-1 ring-black/5 backdrop-blur"
-        >
-          <p className="text-sm leading-relaxed text-neutral-600">
-            認証コードを <span className="font-medium">{email}</span>{" "}
-            に送りました。メールに届いた6桁のコードを入力してください（5分間有効）。
-          </p>
-          <label className="block">
-            <span className="mb-1 block text-xs text-neutral-500">
-              認証コード
-            </span>
-            <input
-              className={`${inputClass} text-center text-lg tracking-[0.4em]`}
-              value={otp}
-              onChange={(e) =>
-                setOtp(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))
-              }
-              required
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              placeholder="------"
-            />
-          </label>
-
-          {error && <p className="text-sm text-red-600">{error}</p>}
-          {notice && <p className="text-sm text-emerald-600">{notice}</p>}
-
-          <button
-            type="submit"
-            disabled={verifying || otp.length !== 6}
-            className="w-full rounded-full bg-neutral-900 py-2.5 text-sm font-medium text-white hover:bg-neutral-600 disabled:opacity-50"
-          >
-            {verifying ? "確認中…" : "確認してはじめる"}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void handleResendOtp()}
-            className="w-full rounded-full border border-neutral-300 bg-white py-2.5 text-sm font-medium text-neutral-800 hover:bg-neutral-100"
-          >
-            コードを再送する
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setStep("info");
-              setError(null);
-              setNotice(null);
-            }}
-            className="w-full py-1 text-sm text-neutral-500 underline"
-          >
-            入力画面にもどる
-          </button>
-        </form>
-        </main>
-      </div>
-    );
-  }
 
   return (
     <div className="auth-page">
@@ -336,7 +213,7 @@ export function AuthForm({
 
       <form
         onSubmit={handleSubmit}
-        className="auth-card mt-8 space-y-4 rounded-[1.75rem] bg-white/70 p-6 shadow-xl ring-1 ring-black/5 backdrop-blur"
+        className="auth-card mt-8 space-y-4 rounded-[1.75rem] bg-white/90 p-6 shadow-xl ring-1 ring-black/5 backdrop-blur"
       >
         {isSignup && (
           <label className="block">
@@ -387,6 +264,11 @@ export function AuthForm({
         >
           {submitting ? "処理中…" : isSignup ? "登録する" : "ログイン"}
         </button>
+        {isSignup && (
+          <p className="text-center text-xs leading-relaxed text-neutral-600">
+            メール認証はありません。「登録する」を押すと、そのままアプリを使えます。
+          </p>
+        )}
       </form>
 
       {socialProviders.length > 0 && (

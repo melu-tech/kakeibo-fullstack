@@ -21,7 +21,13 @@ import {
   saveSettings,
 } from "@/lib/settings";
 import type { AppSettings, BgTheme, FontFamilyKey } from "@/lib/settings";
-import { playFanfare, playSound, setSoundConfig, unlockSounds } from "@/lib/sound";
+import {
+  playFanfare,
+  playSound,
+  previewSound,
+  setSoundConfig,
+  unlockSounds,
+} from "@/lib/sound";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/validation";
 
 type Tx = {
@@ -30,8 +36,28 @@ type Tx = {
   amount: number;
   category: string;
   memo: string | null;
+  tags: string | null;
   date: string;
 };
+
+// タグ文字列（カンマ区切り）を配列にする
+function parseTags(tags: string | null | undefined): string[] {
+  if (!tags) return [];
+  return tags
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+// 入力されたタグ文字列を保存用に整える（カンマ/読点/スペース区切り対応、重複除去）
+function normalizeTags(input: string): string | null {
+  const list = input
+    .split(/[,、\s]+/)
+    .map((s) => s.replace(/^#/, "").trim())
+    .filter(Boolean);
+  const unique = [...new Set(list)].slice(0, 10);
+  return unique.length > 0 ? unique.join(",") : null;
+}
 
 type Summary = {
   month: string;
@@ -250,7 +276,7 @@ function WinterScene() {
         <path d="M214,140 C208,132 206,124 207,114" stroke="#7d8ea3" strokeWidth="4" fill="none" strokeLinecap="round" />
       </g>
       <g>
-                <path d="M610,46 L632,24" stroke="#6d5b49" strokeWidth="5" strokeLinecap="round" />
+        <path d="M610,46 L632,24" stroke="#6d5b49" strokeWidth="5" strokeLinecap="round" />
         <path d="M630,46 L608,24" stroke="#6d5b49" strokeWidth="5" strokeLinecap="round" />
         <rect x="545" y="148" width="150" height="64" fill="#6d5b49" />
         <path d="M524,148 L620,36 L716,148 L690,148 L620,66 L550,148 Z" fill="#ffffff" stroke="#c9d9ea" strokeWidth="2" />
@@ -281,7 +307,6 @@ function WinterScene() {
         <circle cx="1050" cy="192" r="2.4" fill="#33475b" />
         <circle cx="1050" cy="206" r="2.4" fill="#33475b" />
       </g>
-
       <g>
         <path d="M1300,120 L1332,176 L1268,176 Z" fill="#5f7d6a" />
         <path d="M1300,120 L1318,152 L1282,152 Z" fill="#ffffff" />
@@ -353,39 +378,39 @@ function BgDecor({ theme }: { theme: string }) {
         opacity: 0.55 + rand(i, 6) * 0.4,
       } as React.CSSProperties,
     }));
-        const gulls = Array.from({ length: 3 }, (_, i) => ({
-          key: i,
-          style: {
-            top: `${5 + rand(i, 7) * 15}%`,
-            width: 30 + rand(i, 8) * 16,
-            animationDuration: `${38 + rand(i, 9) * 24}s`,
-            animationDelay: `${-rand(i, 10) * 55}s`,
-          } as React.CSSProperties,
-        }));
+    const gulls = Array.from({ length: 3 }, (_, i) => ({
+      key: i,
+      style: {
+        top: `${5 + rand(i, 7) * 15}%`,
+        width: 30 + rand(i, 8) * 16,
+        animationDuration: `${38 + rand(i, 9) * 24}s`,
+        animationDelay: `${-rand(i, 10) * 55}s`,
+      } as React.CSSProperties,
+    }));
     return (
       <div className="bg-decor" aria-hidden="true">
         {clouds.map((c) => (
           <span key={c.key} className="cloud" style={c.style} />
         ))}
         {gulls.map((g) => (
-        <span key={g.key} className="gull" style={g.style}>
-          <svg
-            viewBox="0 0 48 24"
-            width="100%"
-            height="100%"
-            fill="none"
-            stroke="#ffffff"
-            strokeWidth="3.2"
-            strokeLinecap="round"
-        >
-          <g className="wing wing-l">
-            <path d="M24 17 Q14 3 2 9" />
-          </g>
-            <g className="wing wing-r">
-              <path d="M24 17 Q34 3 46 9" />
-          </g>
-          </svg>
-        </span>
+          <span key={g.key} className="gull" style={g.style}>
+            <svg
+              viewBox="0 0 48 24"
+              width="100%"
+              height="100%"
+              fill="none"
+              stroke="#ffffff"
+              strokeWidth="3.2"
+              strokeLinecap="round"
+            >
+              <g className="wing wing-l">
+                <path d="M24 17 Q14 3 2 9" />
+              </g>
+              <g className="wing wing-r">
+                <path d="M24 17 Q34 3 46 9" />
+              </g>
+            </svg>
+          </span>
         ))}
         <span className="sun-rays" />
         <span className="sun" />
@@ -449,7 +474,6 @@ function BgDecor({ theme }: { theme: string }) {
             <circle className="splash-d" style={{ "--dx": "10px", "--dy": "-24px", animationDelay: "2.63s" } as React.CSSProperties} cx="0" cy="0" r="2.8" fill="#ffffff" />
             <circle className="splash-d" style={{ "--dx": "16px", "--dy": "-17px", animationDelay: "2.68s" } as React.CSSProperties} cx="0" cy="0" r="2" fill="#ffffff" />
           </g>
-
           <g transform="translate(1150,168) rotate(-8)">
             <line x1="0" y1="0" x2="0" y2="52" stroke="#8a6d4b" strokeWidth="4" strokeLinecap="round" />
             <path d="M-58,2 A58,36 0 0 1 58,2 Z" fill="#ef6461" />
@@ -798,7 +822,20 @@ export function DashboardClient({
   const [category, setCategory] = useState<string>(EXPENSE_CATEGORIES[0]);
   const [date, setDate] = useState(today);
   const [memo, setMemo] = useState("");
+  const [tagsInput, setTagsInput] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  // 一覧の絞り込み（検索ワード・タグ・カテゴリ）
+  const [searchText, setSearchText] = useState("");
+  const [filterTag, setFilterTag] = useState<string | null>(null);
+  const [filterCategory, setFilterCategory] = useState<{
+    type: "income" | "expense";
+    category: string;
+  } | null>(null);
+  // 設定画面のカテゴリ追加フォーム
+  const [newCategory, setNewCategory] = useState("");
+  const [newCategoryType, setNewCategoryType] = useState<
+    "income" | "expense"
+  >("expense");
   const amountRef = useRef<HTMLInputElement>(null);
 
   // 演出
@@ -852,10 +889,20 @@ export function DashboardClient({
   const [greeting, setGreeting] = useState<string | null>(null);
   const importRef = useRef<HTMLInputElement>(null);
 
-  const categories = useMemo(
-    () => (type === "expense" ? EXPENSE_CATEGORIES : INCOME_CATEGORIES),
-    [type],
-  );
+  const categories = useMemo(() => {
+    const base =
+      type === "expense" ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
+    const custom =
+      type === "expense"
+        ? (settings?.customExpenseCategories ?? [])
+        : (settings?.customIncomeCategories ?? []);
+    // 既に記録で使われているカテゴリも選択肢に含める
+    // （別端末で追加したカテゴリの記録を編集しても、値が化けないように）
+    const used = transactions
+      .filter((tx) => tx.type === type)
+      .map((tx) => tx.category);
+    return [...new Set([...base, ...custom, ...used])];
+  }, [type, settings, transactions]);
 
   const load = useCallback(async () => {
     try {
@@ -1058,6 +1105,7 @@ export function DashboardClient({
     setEditingId(null);
     setAmount("");
     setMemo("");
+    setTagsInput("");
     setDate(today());
   }
 
@@ -1090,6 +1138,7 @@ export function DashboardClient({
         amount: amountNum,
         category,
         memo: memo.trim() === "" ? null : memo.trim(),
+        tags: normalizeTags(tagsInput),
         date,
       };
       const res = await fetch(
@@ -1138,6 +1187,7 @@ export function DashboardClient({
     }
   }
 
+  // 「今日で複製」：同じ内容を今日の日付で1件追加する
   async function handleDuplicate(tx: Tx) {
     try {
       const res = await fetch("/api/transactions", {
@@ -1148,6 +1198,7 @@ export function DashboardClient({
           amount: tx.amount,
           category: tx.category,
           memo: tx.memo,
+          tags: tx.tags ?? null,
           date: today(),
         }),
       });
@@ -1156,6 +1207,9 @@ export function DashboardClient({
       setBurstKind(tx.type);
       setBurstId((n) => n + 1);
       setMonth(currentMonth());
+      setNotice(
+        `同じ内容を今日（${today()}）の日付で追加しました：${tx.category} ${yen(tx.amount)}`,
+      );
       await load();
     } catch {
       triggerErrorFx();
@@ -1181,6 +1235,7 @@ export function DashboardClient({
     setCategory(tx.category);
     setDate(tx.date);
     setMemo(tx.memo ?? "");
+    setTagsInput(parseTags(tx.tags).join(", "));
   }
 
   async function handleSignOut() {
@@ -1239,6 +1294,7 @@ export function DashboardClient({
             amount: it.amount,
             category: it.category,
             memo: it.memo ?? null,
+            tags: typeof it.tags === "string" ? it.tags : null,
             date: it.date,
           }),
         });
@@ -1259,6 +1315,37 @@ export function DashboardClient({
     summary?.byCategory
       .filter((c) => c.type === "income")
       .map((c) => ({ category: c.category, total: c.total })) ?? [];
+
+  // 一覧の絞り込み：検索ワード（メモ・カテゴリ・タグ）／タグ／カテゴリ
+  const allTags = useMemo(() => {
+    const set = new Set<string>();
+    for (const tx of transactions) {
+      for (const tag of parseTags(tx.tags)) set.add(tag);
+    }
+    return [...set].sort();
+  }, [transactions]);
+
+  const filteredTransactions = useMemo(() => {
+    const q = searchText.trim().toLowerCase();
+    return transactions.filter((tx) => {
+      if (
+        filterCategory &&
+        (tx.category !== filterCategory.category ||
+          tx.type !== filterCategory.type)
+      )
+        return false;
+      if (filterTag && !parseTags(tx.tags).includes(filterTag)) return false;
+      if (q) {
+        const hay = `${tx.category} ${tx.memo ?? ""} ${parseTags(tx.tags).join(" ")}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [transactions, searchText, filterTag, filterCategory]);
+
+  const isFiltering = Boolean(
+    searchText.trim() || filterTag || filterCategory,
+  );
 
   const inputClass =
     "w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-900";
@@ -1338,12 +1425,21 @@ export function DashboardClient({
                   aria-label="音量"
                 />
                 <button
-                  onClick={() => playSound("income")}
-                  className="rounded-full border border-neutral-300 px-4 py-1.5 text-sm hover:bg-neutral-100"
+                  onClick={() => previewSound("income")}
+                  className="rounded-full border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-100"
                 >
-                  試聴
+                  収入の音を試聴
+                </button>
+                <button
+                  onClick={() => previewSound("expense")}
+                  className="rounded-full border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-100"
+                >
+                  支出の音を試聴
                 </button>
               </div>
+              <p className="mt-2 text-xs leading-relaxed text-neutral-600">
+                収入と支出の音量は同じ大きさに揃えてあります。試聴は、実際に記録したときとまったく同じ音量で鳴ります。
+              </p>
             </div>
 
             <div className="mt-5">
@@ -1398,6 +1494,96 @@ export function DashboardClient({
                   </button>
                 ))}
               </div>
+            </div>
+
+            <div className="mt-5">
+              <p className="text-xs text-neutral-500">
+                カテゴリの追加（自分の分け方に合わせられます）
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <select
+                  className="rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm"
+                  value={newCategoryType}
+                  onChange={(e) =>
+                    setNewCategoryType(e.target.value as "income" | "expense")
+                  }
+                  aria-label="追加するカテゴリの種別"
+                >
+                  <option value="expense">支出</option>
+                  <option value="income">収入</option>
+                </select>
+                <input
+                  className="min-w-0 flex-1 rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm"
+                  value={newCategory}
+                  onChange={(e) => setNewCategory(e.target.value)}
+                  maxLength={50}
+                  placeholder="例：サブスク、推し活、副業"
+                />
+                <button
+                  onClick={() => {
+                    const name = newCategory.trim();
+                    if (!name) return;
+                    const key =
+                      newCategoryType === "expense"
+                        ? "customExpenseCategories"
+                        : "customIncomeCategories";
+                    const defaults =
+                      newCategoryType === "expense"
+                        ? EXPENSE_CATEGORIES
+                        : INCOME_CATEGORIES;
+                    const current = settings[key] ?? [];
+                    if (
+                      defaults.includes(name as never) ||
+                      current.includes(name)
+                    ) {
+                      setNotice(`カテゴリ「${name}」は既にあります`);
+                      return;
+                    }
+                    updateSettings({ [key]: [...current, name] });
+                    setNewCategory("");
+                    setNotice(
+                      `${newCategoryType === "expense" ? "支出" : "収入"}カテゴリに「${name}」を追加しました`,
+                    );
+                  }}
+                  className="rounded-full bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-600"
+                >
+                  追加
+                </button>
+              </div>
+              {(
+                [
+                  ["支出", settings.customExpenseCategories ?? [], "customExpenseCategories"],
+                  ["収入", settings.customIncomeCategories ?? [], "customIncomeCategories"],
+                ] as const
+              ).map(([label, list, key]) =>
+                list.length > 0 ? (
+                  <div key={key} className="mt-2 flex flex-wrap items-center gap-2">
+                    <span className="text-xs text-neutral-500">{label}：</span>
+                    {list.map((name) => (
+                      <span
+                        key={name}
+                        className="inline-flex items-center gap-1 rounded-full border border-neutral-300 py-1 pr-2 pl-3 text-xs"
+                      >
+                        {name}
+                        <button
+                          onClick={() =>
+                            updateSettings({
+                              [key]: list.filter((n) => n !== name),
+                            })
+                          }
+                          className="text-neutral-500 hover:text-neutral-900"
+                          aria-label={`カテゴリ${name}を削除`}
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                ) : null,
+              )}
+              <p className="mt-2 text-xs leading-relaxed text-neutral-600">
+                追加したカテゴリは、この端末の記録フォームで選べるようになります（既に記録した内容は変わりません）。
+              </p>
             </div>
 
             <div className="mt-5">
@@ -1571,7 +1757,15 @@ export function DashboardClient({
           <h2 className="mb-4 text-sm font-medium text-neutral-700">
             支出のカテゴリ内訳
           </h2>
-          <CategoryDonut data={expenseByCategory} />
+          <CategoryDonut
+            data={expenseByCategory}
+            onSelect={(cat) => {
+              setFilterCategory({ type: "expense", category: cat });
+              document
+                .getElementById("list-section")
+                ?.scrollIntoView({ behavior: "smooth" });
+            }}
+          />
           <h2 className="mt-6 mb-4 text-sm font-medium text-neutral-700">
             収入のカテゴリ内訳
           </h2>
@@ -1579,7 +1773,16 @@ export function DashboardClient({
             data={incomeByCategory}
             label="収入合計"
             emptyText="この月の収入はまだありません"
+            onSelect={(cat) => {
+              setFilterCategory({ type: "income", category: cat });
+              document
+                .getElementById("list-section")
+                ?.scrollIntoView({ behavior: "smooth" });
+            }}
           />
+          <p className="mt-4 text-xs leading-relaxed text-neutral-600">
+            カテゴリ名を押すと、そのカテゴリの記録だけを下の一覧で見られます（何にいくら使ったかの明細）。
+          </p>
         </section>
 
         {/* 追加・編集フォーム */}
@@ -1796,6 +1999,21 @@ export function DashboardClient({
                 placeholder="スーパーで買い物 など"
               />
             </label>
+            <label className="col-span-2 block sm:col-span-2">
+              <span className="mb-1 block text-xs text-neutral-500">
+                タグ（任意・メモとは別。カンマ区切りで複数OK）
+              </span>
+              <input
+                className={inputClass}
+                value={tagsInput}
+                onChange={(e) => setTagsInput(e.target.value)}
+                maxLength={200}
+                placeholder="例：コンビニ, 平日"
+              />
+              <span className="mt-1 block text-[11px] leading-relaxed text-neutral-500">
+                タグを付けておくと、一覧でタグを押すだけで同じタグの記録をぱっと探せます。
+              </span>
+            </label>
             <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-3">
               <button
                 type="submit"
@@ -1836,17 +2054,75 @@ export function DashboardClient({
           className="mt-4 scroll-mt-4 rounded-3xl bg-white p-5 shadow-sm"
         >
           <h2 className="text-sm font-medium text-neutral-700">
-            {month} の記録（{transactions.length}件）
+            {month.replace("-", "年")}月の記録（{transactions.length}件）
           </h2>
+
+          {/* 絞り込み：検索・タグ・カテゴリ */}
+          {transactions.length > 0 && (
+            <div className="mt-3 space-y-2">
+              <input
+                className={inputClass}
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                placeholder="メモ・カテゴリ・タグで探す"
+                aria-label="記録を検索"
+              />
+              {allTags.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {allTags.map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() =>
+                        setFilterTag(filterTag === tag ? null : tag)
+                      }
+                      className={`rounded-full px-2.5 py-1 text-xs ${
+                        filterTag === tag
+                          ? "bg-neutral-900 text-white"
+                          : "border border-neutral-300 text-neutral-700 hover:bg-neutral-100"
+                      }`}
+                    >
+                      #{tag}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {isFiltering && (
+                <p className="flex flex-wrap items-center gap-2 text-xs text-neutral-600">
+                  <span>
+                    絞り込み中：{filteredTransactions.length}件
+                    {filterCategory && `（カテゴリ：${filterCategory.category}）`}
+                    {filterTag && `（タグ：#${filterTag}）`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchText("");
+                      setFilterTag(null);
+                      setFilterCategory(null);
+                    }}
+                    className="font-medium text-neutral-900 underline underline-offset-2"
+                  >
+                    絞り込みを解除
+                  </button>
+                </p>
+              )}
+            </div>
+          )}
+
           {loading ? (
             <MiniLoader />
           ) : transactions.length === 0 ? (
-            <p className="mt-4 text-sm text-neutral-400">
+            <p className="mt-4 text-sm text-neutral-500">
               この月の記録はまだありません
             </p>
+          ) : filteredTransactions.length === 0 ? (
+            <p className="mt-4 text-sm text-neutral-500">
+              条件に合う記録がありません
+            </p>
           ) : (
-            <ul className="mt-3 divide-y divide-neutral-100">
-              {transactions.map((tx) => (
+            <ul className="mt-3 divide-y divide-neutral-200">
+              {filteredTransactions.map((tx) => (
                 <li key={tx.id} className="flex items-center gap-3 py-3">
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-xs ${
@@ -1866,7 +2142,22 @@ export function DashboardClient({
                         </span>
                       )}
                     </p>
-                    <p className="text-xs text-neutral-400">{tx.date}</p>
+                    <p className="text-xs text-neutral-500">{tx.date}</p>
+                    {parseTags(tx.tags).length > 0 && (
+                      <p className="mt-1 flex flex-wrap gap-1">
+                        {parseTags(tx.tags).map((tag) => (
+                          <button
+                            key={tag}
+                            type="button"
+                            onClick={() => setFilterTag(tag)}
+                            className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-700 hover:bg-neutral-200"
+                            title={`タグ「${tag}」で絞り込む`}
+                          >
+                            #{tag}
+                          </button>
+                        ))}
+                      </p>
+                    )}
                   </div>
                   <span
                     className={`text-sm font-semibold ${
@@ -1886,9 +2177,11 @@ export function DashboardClient({
                   </button>
                   <button
                     onClick={() => void handleDuplicate(tx)}
-                    className="text-xs text-neutral-500 underline hover:text-neutral-900"
+                    className="text-xs whitespace-nowrap text-neutral-600 underline hover:text-neutral-900"
+                    title="同じ内容を今日の日付で追加します"
+                    aria-label={`${tx.category}を今日の日付で複製`}
                   >
-                    複製
+                    今日で複製
                   </button>
                   <button
                     onClick={() => handleDelete(tx.id)}
@@ -1900,7 +2193,7 @@ export function DashboardClient({
               ))}
             </ul>
           )}
-                </section>
+        </section>
 
         <p className="mt-6 pb-2 text-center text-xs text-neutral-400">
           <a
