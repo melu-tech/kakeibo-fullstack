@@ -90,19 +90,71 @@ function ensureCtx(): AudioContext | null {
   return ctx;
 }
 
+function decode(c: AudioContext, ab: ArrayBuffer): Promise<AudioBuffer> {
+  // Safari の古い実装は Promise を返さないことがあるためコールバック形式も併用
+  return new Promise<AudioBuffer>((resolve, reject) => {
+    let settled = false;
+    try {
+      const p = c.decodeAudioData(
+        ab,
+        (buf) => {
+          if (!settled) {
+            settled = true;
+            resolve(buf);
+          }
+        },
+        (err) => {
+          if (!settled) {
+            settled = true;
+            reject(err instanceof Error ? err : new Error("decode failed"));
+          }
+        },
+      );
+      if (p && typeof p.then === "function") {
+        p.then(
+          (buf) => {
+            if (!settled) {
+              settled = true;
+              resolve(buf);
+            }
+          },
+          (err) => {
+            if (!settled) {
+              settled = true;
+              reject(err);
+            }
+          },
+        );
+      }
+    } catch (e) {
+      if (!settled) {
+        settled = true;
+        reject(e instanceof Error ? e : new Error("decode failed"));
+      }
+    }
+  });
+}
+
 function loadBuffer(kind: SoundKind): Promise<AudioBuffer | null> {
   const c = ensureCtx();
   if (!c) return Promise.resolve(null);
   if (buffers[kind]) return Promise.resolve(buffers[kind]!);
   if (!loading[kind]) {
     loading[kind] = fetch(SOURCES[kind])
-      .then((r) => r.arrayBuffer())
-      .then((ab) => c.decodeAudioData(ab))
+      .then((r) => {
+        if (!r.ok) throw new Error(`fetch ${r.status}`);
+        return r.arrayBuffer();
+      })
+      .then((ab) => decode(c, ab))
       .then((buf) => {
         buffers[kind] = buf;
         return buf;
       })
-      .catch(() => null);
+      .catch(() => {
+        // 失敗をキャッシュすると二度と鳴らなくなるため、次回再試行できるよう消す
+        delete loading[kind];
+        return null;
+      });
   }
   return loading[kind]!;
 }
@@ -112,11 +164,10 @@ function playViaWebAudio(kind: SoundKind): boolean {
   if (!c) return false;
   const buf = buffers[kind];
   if (!buf) {
-    // 初回は読み込み完了後に鳴らす（取りこぼし防止）
-    void loadBuffer(kind).then((b) => {
-      if (b) playViaWebAudio(kind);
-    });
-    return true;
+    // まだ読み込めていない場合は読み込みを開始し、今回分は
+    // フォールバック再生に任せる（無音で終わらせない）
+    void loadBuffer(kind);
+    return false;
   }
   try {
     const src = c.createBufferSource();
