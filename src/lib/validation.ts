@@ -33,6 +33,8 @@ export const transactionCreateSchema = z.object({
     .max(100_000_000, "金額が大きすぎます"),
   category: z.string().min(1, "カテゴリを選択してください").max(50),
   memo: z.string().max(200).nullable().optional(),
+  // タグはカンマ区切りの文字列で受け取る（1件あたり最大200文字）
+  tags: z.string().max(200).nullable().optional(),
   date: dateString,
 });
 

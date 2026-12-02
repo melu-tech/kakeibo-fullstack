@@ -17,6 +17,9 @@ export type AppSettings = {
   fontFamily: FontFamilyKey;
   bgTheme: BgTheme;
   hiddenNames: string[]; // チップから消したメモ名
+  // ユーザーが追加したカテゴリ（端末ローカル保存。デフォルトカテゴリと合わせて使う）
+  customExpenseCategories: string[];
+  customIncomeCategories: string[];
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -26,6 +29,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   fontFamily: "tegaki",
   bgTheme: "standard",
   hiddenNames: [],
+  customExpenseCategories: [],
+  customIncomeCategories: [],
 };
 
 const KEY = "kakeibo-fullstack-settings-v1";
@@ -35,7 +40,17 @@ export function loadSettings(): AppSettings {
   try {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return DEFAULT_SETTINGS;
-    return { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<AppSettings>) };
+    const parsed = {
+      ...DEFAULT_SETTINGS,
+      ...(JSON.parse(raw) as Partial<AppSettings>),
+    };
+    // 旧バージョンの設定には無い項目が undefined にならないよう配列を保証する
+    if (!Array.isArray(parsed.customExpenseCategories))
+      parsed.customExpenseCategories = [];
+    if (!Array.isArray(parsed.customIncomeCategories))
+      parsed.customIncomeCategories = [];
+    if (!Array.isArray(parsed.hiddenNames)) parsed.hiddenNames = [];
+    return parsed;
   } catch {
     return DEFAULT_SETTINGS;
   }

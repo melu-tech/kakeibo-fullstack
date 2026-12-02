@@ -1,10 +1,8 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { emailOTP } from "better-auth/plugins";
 
 import { db } from "@/db";
 import { account, session, user, verification } from "@/db/schema";
-import { isEmailOtpEnabled, sendOtpEmail } from "@/lib/mail";
 import { getSocialCredentials } from "@/lib/social";
 
 const google = getSocialCredentials("google");
@@ -16,6 +14,12 @@ const apple = getSocialCredentials("apple");
  * Better Auth（メールアドレス + パスワード認証）
  * セッションは DB に保存され、Route Handler 側で
  * auth.api.getSession() を使って検証する。
+ *
+ * メール認証（OTP）は行わない（2026-12-02 フィードバック対応）。
+ * 以前は Resend 経由で認証コードを送っていたが、送信元ドメインの
+ * 制限でほとんどの人にメールが届かず、「登録できない」と思って
+ * 離脱する原因になっていた。そのため新規登録したら認証画面を
+ * 出さず、そのままアプリに入れる仕様に変更した。
  */
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -25,22 +29,6 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
-  // メール認証コード（OTP）：RESEND_API_KEY があるときだけ有効。
-  // 新規登録するとコードが自動で送られ、登録フォームの中で確認する。
-  plugins: [
-    ...(isEmailOtpEnabled()
-      ? [
-          emailOTP({
-            sendVerificationOTP: async ({ email, otp }) => {
-              await sendOtpEmail(email, otp);
-            },
-            sendVerificationOnSignUp: true,
-            expiresIn: 300, // 5分
-            allowedAttempts: 5,
-          }),
-        ]
-      : []),
-  ],
   // ソーシャルログイン：環境変数に鍵がそろっているものだけ有効になる
   socialProviders: {
     ...(google ? { google } : {}),
