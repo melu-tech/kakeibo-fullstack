@@ -1425,21 +1425,16 @@ export function DashboardClient({
                   aria-label="音量"
                 />
                 <button
-                  onClick={() => previewSound("income")}
+                  onClick={() => {
+                    // 試聴は1ボタンで、収入→支出の順に続けて鳴らす
+                    previewSound("income");
+                    window.setTimeout(() => previewSound("expense"), 1200);
+                  }}
                   className="rounded-full border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-100"
                 >
-                  収入の音を試聴
-                </button>
-                <button
-                  onClick={() => previewSound("expense")}
-                  className="rounded-full border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-100"
-                >
-                  支出の音を試聴
+                  試聴
                 </button>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-neutral-600">
-                収入と支出の音量は同じ大きさに揃えてあります。試聴は、実際に記録したときとまったく同じ音量で鳴ります。
-              </p>
             </div>
 
             <div className="mt-5">
