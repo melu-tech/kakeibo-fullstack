@@ -15,6 +15,13 @@
       "when": 1796179702703,
       "tag": "0001_add_tags",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796307487549,
+      "tag": "0002_hard_captain_flint",
+      "breakpoints": true
     }
   ]
 }
