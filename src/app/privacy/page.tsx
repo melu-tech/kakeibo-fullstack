@@ -10,7 +10,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
     body: [
       "本アプリは、利用にあたり次の情報を取得します。",
       "・アカウント情報：名前、メールアドレス（パスワードは暗号化（ハッシュ化）して保存し、平文では保存しません）",
-      "・外部サービスでログインした場合に、そのサービスから提供される名前、メールアドレス、プロフィール画像のURL（Google、LINE、X）",
+      "・外部サービスでログインした場合に、そのサービスから提供される名前、メールアドレス、プロフィール画像のURL（Google、LINE）",
       "・利用者が本アプリに登録した収支記録（日付、金額、カテゴリ、メモ、タグ）",
       "・ログインせずに利用する場合、収支記録は利用者の端末内（ブラウザのローカルストレージ）にのみ保存され、サーバーへは送信されません",
     ],
@@ -35,7 +35,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
       "本アプリは、運営のために次の外部サービスを利用しており、必要な範囲で情報が送信されます。",
       "・Vercel（ホスティング）",
       "・Turso（データベース）",
-      "・Google、LINE、X（ログイン機能を利用した場合）",
+      "・Google、LINE（ログイン機能を利用した場合）",
     ],
   },
   {
@@ -95,6 +95,10 @@ export default function PrivacyPage() {
       <p className="mt-8 text-sm text-neutral-500">制定日：2026年12月1日</p>
 
       <p className="mt-6 text-center text-sm">
+        <Link href="/terms" className="text-neutral-900 underline">
+          利用規約
+        </Link>
+        <span className="mx-2 text-neutral-300">|</span>
         <Link href="/login" className="text-neutral-900 underline">
           ログイン画面へもどる
         </Link>
