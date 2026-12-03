@@ -1,8 +1,16 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { eq } from "drizzle-orm";
 
 import { db } from "@/db";
-import { account, session, user, verification } from "@/db/schema";
+import {
+  account,
+  rateLimit,
+  session,
+  transactions,
+  user,
+  verification,
+} from "@/db/schema";
 import { getSocialCredentials } from "@/lib/social";
 
 const google = getSocialCredentials("google");
@@ -24,10 +32,57 @@ const apple = getSocialCredentials("apple");
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "sqlite",
-    schema: { user, session, account, verification },
+    schema: { user, session, account, verification, rateLimit },
   }),
   emailAndPassword: {
     enabled: true,
+  },
+  account: {
+    accountLinking: {
+      // 「事前乗っ取り」対策: 既存のローカルユーザーのメールアドレスが
+      // 未検証（emailVerified = false）の間は、Google / LINE ログインの
+      // 自動統合（暗黙リンク）を許可しない。
+      // このアプリはメール配信をしていないため、メール+パスワードで
+      // 登録したユーザーは全員 emailVerified = false のままになる。
+      // つまり、攻撃者が他人のメールアドレスで先にパスワード登録して
+      // いても、本人が後から Google / LINE で入ってきたときにその
+      // アカウントへ自動統合されることはなく、本人のソーシャル
+      // アカウントが攻撃者のパスワードと結びつくこともない
+      // （Better Auth 1.7.29 の実装で確認済み: requireLocalEmailVerified
+      // が true の場合、未検証の既存行への暗黙リンクは
+      // "account not linked" で拒否される）。
+      // 1.7.29 のデフォルトも true だが、設定変更でうっかり外れない
+      // よう明示する。将来このオプション自体が削除されても、ゲートは
+      // 無条件に有効になる旨が型定義に記載されている。
+      // なお、先にソーシャルログインで登録したユーザー
+      // （プロバイダ側でメール検証済み = emailVerified = true）は、
+      // 別プロバイダの自動統合が従来どおり可能。
+      requireLocalEmailVerified: true,
+    },
+  },
+  // レート制限（総当たり対策）のカウンタ保存先を DB にする。
+  // デフォルトのメモリ保存では、サーバーレス環境でインスタンスが
+  // 分かれるとカウンタが共有されず制限が効きにくいため、
+  // rate_limit テーブル（src/db/schema.ts）に永続化する。
+  // 有効化条件はデフォルトのまま（本番環境でのみ有効）。
+  rateLimit: {
+    storage: "database",
+  },
+  user: {
+    // 退会（アカウント削除）を有効化する。
+    // 確認メールは送らず、その場で削除する（sendDeleteAccountVerification
+    // を設定しない場合の Better Auth の仕様）。
+    // 削除時は Better Auth が user / session / account を消し、
+    // transactions は DB の外部キー（onDelete: cascade）で消える。
+    // 念のため afterDelete でも残った transactions を削除する。
+    deleteUser: {
+      enabled: true,
+      afterDelete: async (deletedUser) => {
+        await db
+          .delete(transactions)
+          .where(eq(transactions.userId, deletedUser.id));
+      },
+    },
   },
   // ソーシャルログイン：環境変数に鍵がそろっているものだけ有効になる
   socialProviders: {
