@@ -193,6 +193,11 @@ const SECTIONS: { title: string; body: string[] }[] = [
 export default function TermsPage() {
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-12">
+      <p className="mb-6 text-sm">
+        <Link href="/" className="text-neutral-900 underline">
+          ← アプリに戻る
+        </Link>
+      </p>
       <h1 className="text-2xl font-semibold tracking-tight">利用規約</h1>
       <div className="mt-3 space-y-2">
         {INTRO.map((line) => (
@@ -235,8 +240,8 @@ export default function TermsPage() {
           プライバシーポリシー
         </Link>
         <span className="mx-2 text-neutral-300">|</span>
-        <Link href="/login" className="text-neutral-900 underline">
-          ログイン画面へもどる
+        <Link href="/" className="text-neutral-900 underline">
+          アプリに戻る
         </Link>
       </p>
     </main>
