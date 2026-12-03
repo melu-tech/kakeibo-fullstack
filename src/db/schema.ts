@@ -64,6 +64,20 @@ export const verification = sqliteTable("verification", {
   updatedAt: integer("updated_at", { mode: "timestamp" }),
 });
 
+/**
+ * Better Auth のレート制限カウンタ（auth.ts で rateLimit.storage を
+ * "database" に設定しているため必要）。
+ * フィールドは Better Auth の BaseRateLimit（key / count / lastRequest）に
+ * 合わせる。lastRequest は epoch ミリ秒を素の数値として読み書きされるため、
+ * timestamp モードではなく素の integer にする。
+ */
+export const rateLimit = sqliteTable("rate_limit", {
+  id: text("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  lastRequest: integer("last_request").notNull(),
+});
+
 export const transactions = sqliteTable("transactions", {
   id: text("id").primaryKey(),
   userId: text("user_id")
