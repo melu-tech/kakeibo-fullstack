@@ -69,8 +69,8 @@ export function setSoundConfig(next: {
 
 // ---- Web Audio 本体 ----
 let ctx: AudioContext | null = null;
-let buffers: Partial<Record<SoundKind, AudioBuffer>> = {};
-let loading: Partial<Record<SoundKind, Promise<AudioBuffer | null>>> = {};
+const buffers: Partial<Record<SoundKind, AudioBuffer>> = {};
+const loading: Partial<Record<SoundKind, Promise<AudioBuffer | null>>> = {};
 
 function ensureCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
