@@ -326,6 +326,10 @@ export function AuthForm({
       </p>
 
       <p className="mt-3 text-center text-xs text-neutral-400">
+        <Link href="/terms" className="underline">
+          利用規約
+        </Link>
+        <span className="mx-1.5">・</span>
         <Link href="/privacy" className="underline">
           プライバシーポリシー
         </Link>

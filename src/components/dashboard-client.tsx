@@ -13,7 +13,7 @@ import Link from "next/link";
 
 import { MiniLoader } from "@/components/app-loader";
 import { CategoryDonut } from "@/components/category-donut";
-import { signOut } from "@/lib/auth-client";
+import { authClient, signOut } from "@/lib/auth-client";
 import {
   clearGuest,
   guestCount,
@@ -40,6 +40,10 @@ import {
   setSoundConfig,
   unlockSounds,
 } from "@/lib/sound";
+import {
+  parseImportItems,
+  partitionByAlreadyImported,
+} from "@/lib/import";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/validation";
 
 type Tx = {
@@ -830,6 +834,12 @@ export function DashboardClient({
   const [notice, setNotice] = useState<string | null>(null);
   // 複製完了ログ（画面の前にモーダルで出す。OKで閉じる）
   const [duplicateLog, setDuplicateLog] = useState<string | null>(null);
+  // アカウント削除（退会）の確認モーダル
+  const [showDeleteAccount, setShowDeleteAccount] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deletingAccount, setDeletingAccount] = useState(false);
   // ログイン後に端末へ残っていたゲスト記録の取り込み案内
   const [pendingGuestImport, setPendingGuestImport] = useState<number | null>(
     null,
@@ -994,8 +1004,29 @@ export function DashboardClient({
     }
     setImportingGuest(true);
     try {
+      // サーバーに既に同内容の記録がある分は再送しない。前回の取り込みが
+      // 「サーバー側は成功・応答だけロスト」等で端末に残った場合でも、
+      // 重複登録にならないようにするためのチェック（内容の多重集合マッチ）。
+      let existing: Tx[] = [];
+      try {
+        const resExisting = await fetch("/api/transactions");
+        if (resExisting.ok) {
+          const json = (await resExisting.json()) as {
+            transactions?: Tx[];
+          };
+          existing = json.transactions ?? [];
+        }
+      } catch {
+        // 既存一覧が取れない場合は重複チェックなしで進める（従来動作）
+      }
+      const { fresh, duplicates } = partitionByAlreadyImported(existing, items);
       let ok = 0;
-      for (const it of items) {
+      // 取り込み済みとみなせる分は、端末からだけ消して取り込み件数に数える
+      for (const it of duplicates) {
+        guestDelete(it.id);
+        ok++;
+      }
+      for (const it of fresh) {
         const res = await fetch("/api/transactions", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1367,6 +1398,54 @@ export function DashboardClient({
     router.refresh();
   }
 
+  function openDeleteAccount() {
+    setDeleteConfirmText("");
+    setDeletePassword("");
+    setDeleteError(null);
+    setShowDeleteAccount(true);
+  }
+
+  async function handleDeleteAccount() {
+    setDeleteError(null);
+    setDeletingAccount(true);
+    try {
+      // Better Auth の deleteUser（POST /api/auth/delete-user）。
+      // パスワードがある場合はサーバー側で照合され、ない場合は
+      // セッションの新しさ（24時間以内）で確認される。
+      const { error } = await authClient.deleteUser(
+        deletePassword ? { password: deletePassword } : {},
+      );
+      if (error) {
+        const code = (error as { code?: string }).code;
+        if (code === "INVALID_PASSWORD") {
+          setDeleteError("パスワードが違います。");
+        } else if (code === "CREDENTIAL_ACCOUNT_NOT_FOUND") {
+          setDeleteError(
+            "このアカウントにはパスワードが設定されていません。パスワード欄を空にしてお試しください。",
+          );
+        } else if (code === "SESSION_EXPIRED") {
+          setDeleteError(
+            "セッションの有効期限が切れています。いったんログアウトして、ログインし直してからもう一度お試しください。",
+          );
+        } else {
+          setDeleteError(
+            "削除できませんでした。時間をおいてもう一度お試しください。",
+          );
+        }
+        setDeletingAccount(false);
+        return;
+      }
+      // 削除完了。セッション Cookie はサーバー側で破棄されているので、
+      // トップへ戻って読み直す（ゲストとして開く）。
+      window.location.href = "/";
+    } catch {
+      setDeleteError(
+        "削除できませんでした。通信状態を確認してもう一度お試しください。",
+      );
+      setDeletingAccount(false);
+    }
+  }
+
   async function handleExport() {
     try {
       const all: Tx[] = [];
@@ -1401,24 +1480,38 @@ export function DashboardClient({
 
   async function handleImport(file: File) {
     try {
-      const items = JSON.parse(await file.text()) as Partial<Tx>[];
-      if (!Array.isArray(items)) throw new Error("形式が違います");
-      let ok = 0;
-      for (const it of items) {
-        if (
-          (it.type !== "income" && it.type !== "expense") ||
-          typeof it.amount !== "number" ||
-          typeof it.category !== "string" ||
-          typeof it.date !== "string"
-        ) {
-          continue;
+      const raw = JSON.parse(await file.text());
+      if (!Array.isArray(raw)) throw new Error("形式が違います");
+      // 外部入力は zod スキーマで1件ずつ検証し、無効な件は除外する
+      const items = parseImportItems(raw);
+      // 既存レコードと内容が一致する分は再取り込みで重複させない
+      // （同じバックアップの二重取り込み防止。1件消してから戻す場合は
+      // 消した分だけが再追加される）
+      let existing: Tx[] = [];
+      if (isGuest) {
+        existing = loadAllGuest();
+      } else {
+        try {
+          const resExisting = await fetch("/api/transactions");
+          if (resExisting.ok) {
+            const json = (await resExisting.json()) as {
+              transactions?: Tx[];
+            };
+            existing = json.transactions ?? [];
+          }
+        } catch {
+          // 既存一覧が取れない場合は重複チェックなしで取り込む（従来動作）
         }
+      }
+      const { fresh, duplicates } = partitionByAlreadyImported(existing, items);
+      let ok = 0;
+      for (const it of fresh) {
         const body = {
           type: it.type,
           amount: it.amount,
           category: it.category,
           memo: it.memo ?? null,
-          tags: typeof it.tags === "string" ? it.tags : null,
+          tags: it.tags ?? null,
           date: it.date,
         };
         if (isGuest) {
@@ -1433,7 +1526,11 @@ export function DashboardClient({
         });
         if (res.ok) ok++;
       }
-      setNotice(`バックアップから ${ok} 件を読み込みました`);
+      setNotice(
+        duplicates.length > 0
+          ? `バックアップから ${ok} 件を読み込みました（既にある ${duplicates.length} 件は重複防止のため除きました）`
+          : `バックアップから ${ok} 件を読み込みました`,
+      );
       await load();
     } catch {
       setError("読み込みに失敗しました。JSONファイルを確認してください");
@@ -1880,6 +1977,21 @@ export function DashboardClient({
                 このアプリが役に立ったら、応援してもらえると嬉しいです
               </p>
             </div>
+
+            {!isGuest && (
+              <div className="mt-5 border-t border-neutral-100 pt-4">
+                <p className="text-xs text-neutral-500">アカウントの削除</p>
+                <p className="mt-2 text-sm leading-relaxed text-neutral-700">
+                  退会すると、アカウントとサーバーに保存されたすべての記録が削除され、元に戻せません。
+                </p>
+                <button
+                  onClick={openDeleteAccount}
+                  className="mt-2 rounded-full border border-red-200 bg-red-50 px-4 py-1.5 text-sm text-red-600 hover:bg-red-100"
+                >
+                  アカウントを削除する
+                </button>
+              </div>
+            )}
           </section>
         )}
 
@@ -2552,6 +2664,20 @@ export function DashboardClient({
           >
             開発者を支援する
           </a>
+          <span className="mx-1.5">・</span>
+          <Link
+            href="/terms"
+            className="underline underline-offset-2 hover:text-neutral-600"
+          >
+            利用規約
+          </Link>
+          <span className="mx-1.5">・</span>
+          <Link
+            href="/privacy"
+            className="underline underline-offset-2 hover:text-neutral-600"
+          >
+            プライバシーポリシー
+          </Link>
         </p>
       </main>
 
@@ -2609,6 +2735,82 @@ export function DashboardClient({
                 ? `今月の収入が ${yen(celebration.amount)} を超えました`
                 : `${celebration.days}日連続で記録できました。この調子！`}
             </p>
+          </div>
+        </div>
+      )}
+
+      {/* アカウント削除（退会）の確認モーダル */}
+      {showDeleteAccount && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label="アカウント削除の確認"
+          onClick={() => {
+            if (!deletingAccount) setShowDeleteAccount(false);
+          }}
+        >
+          <div
+            className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-base font-semibold text-red-600">
+              アカウントを削除しますか？
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-neutral-700">
+              {userName}（{userEmail}
+              ）のアカウントと、サーバーに保存されたすべての収支記録が削除されます。この操作は元に戻せません。
+            </p>
+
+            <label className="mt-4 block text-xs text-neutral-500">
+              確認のため「削除」と入力してください
+              <input
+                type="text"
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+                disabled={deletingAccount}
+                className="mt-1.5 w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm text-neutral-900"
+                placeholder="削除"
+              />
+            </label>
+
+            <label className="mt-3 block text-xs text-neutral-500">
+              パスワード（メールアドレスとパスワードで登録した方のみ）
+              <input
+                type="password"
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+                disabled={deletingAccount}
+                className="mt-1.5 w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm text-neutral-900"
+                placeholder="ソーシャルログインのみの方は空欄"
+                autoComplete="current-password"
+              />
+            </label>
+
+            {deleteError && (
+              <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-600">
+                {deleteError}
+              </p>
+            )}
+
+            <div className="mt-5 flex gap-2">
+              <button
+                onClick={() => setShowDeleteAccount(false)}
+                disabled={deletingAccount}
+                className="flex-1 rounded-full border border-neutral-300 py-2.5 text-sm text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
+              >
+                キャンセル
+              </button>
+              <button
+                onClick={() => void handleDeleteAccount()}
+                disabled={
+                  deleteConfirmText !== "削除" || deletingAccount
+                }
+                className="flex-1 rounded-full bg-red-600 py-2.5 text-sm text-white hover:bg-red-500 disabled:opacity-50"
+              >
+                {deletingAccount ? "削除中…" : "削除する"}
+              </button>
+            </div>
           </div>
         </div>
       )}
