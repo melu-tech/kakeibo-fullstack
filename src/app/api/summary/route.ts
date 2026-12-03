@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { transactions } from "@/db/schema";
 import { getCurrentSession } from "@/lib/session";
+import { summarizeTransactions } from "@/lib/summary";
 import { monthString } from "@/lib/validation";
 
 /**
@@ -41,37 +42,10 @@ export async function GET(request: Request) {
       ),
     );
 
-  let totalIncome = 0;
-  let totalExpense = 0;
-  const byCategoryMap = new Map<
-    string,
-    { category: string; type: "income" | "expense"; total: number }
-  >();
-
-  for (const row of rows) {
-    if (row.type === "income") totalIncome += row.amount;
-    else totalExpense += row.amount;
-
-    const key = `${row.type}:${row.category}`;
-    const entry = byCategoryMap.get(key) ?? {
-      category: row.category,
-      type: row.type,
-      total: 0,
-    };
-    entry.total += row.amount;
-    byCategoryMap.set(key, entry);
-  }
-
-  const byCategory = [...byCategoryMap.values()].sort(
-    (a, b) => b.total - a.total,
-  );
+  const summary = summarizeTransactions(rows);
 
   return NextResponse.json({
     month,
-    totalIncome,
-    totalExpense,
-    balance: totalIncome - totalExpense,
-    count: rows.length,
-    byCategory,
+    ...summary,
   });
 }
