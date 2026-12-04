@@ -42,7 +42,9 @@ const SECTIONS: { title: string; body: string[] }[] = [
   {
     title: "5. 情報の管理と削除",
     body: [
-      "取得した情報は、不正アクセス等を防ぐための合理的な措置を講じて管理します。アカウント情報や収支記録の削除を希望する場合は、下記のお問い合わせ先までご連絡ください。",
+      "取得した情報は、不正アクセス等を防ぐための合理的な措置を講じて管理します。",
+      "アカウント情報と収支記録は、本アプリの設定画面にある「アカウントを削除する」から、利用者ご自身で削除できます。削除の際は確認のため「削除」の入力が必要で、削除するとアカウントとサーバーに保存されたすべての収支記録が消去され、元に戻すことはできません。",
+      "ログインできないなどの理由でアプリ内から削除できない場合は、下記のお問い合わせ先までご連絡ください。",
     ],
   },
   {
@@ -99,6 +101,9 @@ export default function PrivacyPage() {
       </div>
 
       <p className="mt-8 text-sm text-neutral-500">制定日：2026年12月1日</p>
+      <p className="mt-1 text-sm text-neutral-500">
+        改定日：2026年12月4日（エラー監視サービス Sentry の利用を追記）
+      </p>
 
       <p className="mt-6 text-center text-sm">
         <Link href="/terms" className="text-neutral-900 underline">
