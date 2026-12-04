@@ -36,6 +36,9 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
+    // パスワードの最小長。Better Auth のデフォルトも 8 だが、
+    // ポリシーとして意図した値であることを明示する。
+    minPasswordLength: 8,
   },
   account: {
     accountLinking: {
