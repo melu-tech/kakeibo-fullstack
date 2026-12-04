@@ -36,6 +36,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
       "・Vercel（ホスティング）",
       "・Turso（データベース）",
       "・Google、LINE（ログイン機能を利用した場合）",
+      "・Sentry（エラー監視。エラー発生時に、エラー内容や利用環境に関する情報が送信される場合があります）",
     ],
   },
   {
